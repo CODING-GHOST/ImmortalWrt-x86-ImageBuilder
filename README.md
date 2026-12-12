@@ -1,11 +1,13 @@
 # OpenWrt (ImmortalWrt) ImageBuilder
 
-> [!WARNING]
-> 本仓库构建的固件预置了作者的个人 SSH 公钥（[files/root/.ssh/authorized_keys](files/root/.ssh/authorized_keys)），并已禁用密码登录，**请勿直接安装使用**。如需使用，请将[该文件](files/root/.ssh/authorized_keys)替换为自己的公钥。
+> 这是 [eallion/openwrt 的 ImageBuilder 分支](https://github.com/eallion/openwrt/tree/ImageBuilder) 的独立 x86-64 副本。
+> 固件不预置 SSH 公钥，OpenSSH 保持仅允许密钥登录。需要 SSH 时，可从 LuCI 添加自己的公钥。
+
+本地同步时先执行 `git fetch upstream`，再执行 `git diff HEAD upstream/ImageBuilder` 查看差异。审核后再合并上游，避免重新带入原作者的 SSH 公钥或发布配置。
 
 基于 GitHub Actions 与 `immortalwrt/imagebuilder` 容器自动化构建 ImmortalWrt 25.12（`x86-64`、`ext4`、EFI）固件镜像的工作流仓库，支持自定义根分区大小、可选 Docker 及按需启用第三方 APK 独立模块。
 
-[![GitHub](https://img.shields.io/github/license/wukongdaily/AutoBuildImmortalWrt.svg?label=LICENSE&logo=github&logoColor=%20)](https://github.com/wukongdaily/AutoBuildImmortalWrt/blob/master/LICENSE) [![build-x86-64-immortalwrt-25.12](https://github.com/eallion/openwrt/actions/workflows/build-x86-64-25.12.yml/badge.svg?branch=wukongdaily%2FAutoBuildImmortalWrt)](https://github.com/eallion/openwrt/actions/workflows/build-x86-64-25.12.yml)
+[![GitHub](https://img.shields.io/github/license/wukongdaily/AutoBuildImmortalWrt.svg?label=LICENSE&logo=github&logoColor=%20)](https://github.com/wukongdaily/AutoBuildImmortalWrt/blob/master/LICENSE) [![build-x86-64-immortalwrt-25.12](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/workflows/build-x86-64-25.12.yml/badge.svg?branch=main)](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/workflows/build-x86-64-25.12.yml)
 
 ---
 
@@ -40,7 +42,7 @@
 
 | 路径 | 作用说明 |
 | --- | --- |
-| [.github/workflows/build-x86-64-25.12.yml](.github/workflows/build-x86-64-25.12.yml) | GitHub Actions 主构建工作流（支持手动触发与 `repository_dispatch`，生成镜像、SHA-256 并发布 Release） |
+| [.github/workflows/build-x86-64-25.12.yml](.github/workflows/build-x86-64-25.12.yml) | GitHub Actions 主构建工作流（支持手动触发，生成镜像、SHA-256 并发布 Release） |
 | [x86-64/build.sh](x86-64/build.sh) | 容器内构建主脚本，负责合并官方包与第三方包、同步第三方仓库、触发独立模块并调用 `make image` |
 | [x86-64/immortalwrt.config](x86-64/immortalwrt.config) | ImageBuilder 目标配置（`x86_64`、`ext4`、EFI、默认系统组件如 `default-settings-chn`、`dnsmasq-full` 等） |
 | [shell/apk-custom-packages.sh](shell/apk-custom-packages.sh) | 25.12 APK 第三方插件及独立模块启用开关文件（取消注释即启用） |
@@ -66,7 +68,6 @@
 工作流支持以下两种触发方式：
 
 - **手动触发（`workflow_dispatch`）**：在仓库 **Actions -> build-x86-64-immortalwrt-25.12 -> Run workflow** 中配置参数后启动。
-- **Webhook 触发（`repository_dispatch`）**：事件类型为 `immortalwrt-update-2512`（默认使用工作流预设值构建）。
 
 | 参数名 | 默认值 | 说明 |
 | --- | --- | --- |
@@ -96,11 +97,11 @@
 - **[files/etc/uci-defaults/99-custom.sh](files/etc/uci-defaults/99-custom.sh)**
   - 将默认防火墙 `@zone[1]`（WAN 区域）入站设为 `ACCEPT` 方便首次访问 WebUI；
   - 固定 LAN 口为静态 IP `192.168.0.1`（掩码 `255.255.255.0`）；
-  - SSH/SFTP 由 `openssh-server` 提供（`dropbear` 服务已禁用），通过 `files/etc/ssh/sshd_config.d/10-custom.conf` 仅监听 LAN，并只允许 root 使用 ecdsa-384 公钥登录（禁用密码认证）；
+  - SSH/SFTP 由 `openssh-server` 提供（`dropbear` 服务已禁用），通过 `files/etc/ssh/sshd_config.d/10-custom.conf` 仅监听 LAN，并只允许 root 使用已配置的公钥登录（禁用密码认证）；
   - 若固件包含 Docker（检测到 `dockerd`），自动创建 `docker` 防火墙区域（`172.16.0.0/12`）与 `docker <-> lan / wan` 转发规则；
   - 更新 `/etc/openwrt_release` 中的 `DISTRIB_DESCRIPTION`。
 - **[files/etc/uci-defaults/99-ssh.sh](files/etc/uci-defaults/99-ssh.sh)**
-  - 幂等写入默认 ecdsa-384 公钥到 `/root/.ssh/authorized_keys`，并修正 `/root/.ssh`（`700`）与 `authorized_keys`（`600`）权限；`openssh-server` 自带 `/lib/upgrade/keep.d/openssh-server`，已覆盖 `/etc/ssh/sshd_config.d/` 与 `/root/.ssh/authorized_keys`，无需再重复写入 `/etc/sysupgrade.conf`。
+  - 保留 `/root/.ssh/authorized_keys` 中已配置的公钥，并修正 `/root/.ssh`（`700`）与 `authorized_keys`（`600`）权限；`openssh-server` 自带 `/lib/upgrade/keep.d/openssh-server`，已覆盖 `/etc/ssh/sshd_config.d/` 与 `/root/.ssh/authorized_keys`，无需再重复写入 `/etc/sysupgrade.conf`。
 - **[files/etc/uci-defaults/99-zz-dnsmasq.sh](files/etc/uci-defaults/99-zz-dnsmasq.sh)**
   - **解决痛点**：ImmortalWrt `default-settings-chn` 自带的 `99-default-settings`（按字典序 `99-d`）每次刷机都会向 `/etc/dnsmasq.conf` 无条件追加 `log-facility=/dev/null`。若用户同时在 `/etc/config/dhcp` 中设置了 `option logfacility`（例如用于对接 `syslog-ng` 或写日志文件），会导致 `dnsmasq` 报 `illegal repeated keyword` 启动失败并影响全网 DNS/DHCP。
   - **处理机制**：该脚本排在 `99-default-settings` 之后（`99-z`）运行，且遵循非破坏原则：**仅当检测到 UCI `/etc/config/dhcp` 已配置非空 `logfacility` 时**，才精准删除 `/etc/dnsmasq.conf` 中的 `log-facility=/dev/null` 行，未配置日志时保留系统原有静音行为。
@@ -345,8 +346,8 @@
 
 ## 固件下载与完整性校验
 
-- **最新固件镜像**：[immortalwrt-x86-64-generic-ext4-combined-efi.img.gz](https://github.com/eallion/openwrt/releases/latest/download/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz)
-- **SHA-256 校验文件**：[immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256](https://github.com/eallion/openwrt/releases/latest/download/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256)
+- **最新固件镜像**：[immortalwrt-x86-64-generic-ext4-combined-efi.img.gz](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/releases/latest/download/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz)
+- **SHA-256 校验文件**：[immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/releases/latest/download/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256)
 
 将镜像与 `.sha256` 文件放在同一目录下执行校验（输出 `OK` 后再刷机）：
 
