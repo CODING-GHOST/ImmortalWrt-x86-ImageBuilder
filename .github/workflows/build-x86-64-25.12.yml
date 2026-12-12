@@ -6,7 +6,7 @@ on:
       profile:
         description: '请输入要编译固件大小 单位 (MB)'
         required: true
-        default: '4096'
+        default: '2048'
       include_docker:
         description: |
           是否编译 Docker 插件
@@ -53,13 +53,13 @@ jobs:
 
       - name: Set default values if inputs are not provided
         env:
-          INPUT_PROFILE: ${{ inputs.profile || '4096' }}
+          INPUT_PROFILE: ${{ inputs.profile || '2048' }}
           INPUT_INCLUDE_DOCKER: ${{ inputs.include_docker || 'no' }}
           INPUT_ENABLE_PPPOE: ${{ inputs.enable_pppoe || 'no' }}
           INPUT_PPPOE_ACCOUNT: ${{ inputs.pppoe_account || '123456' }}
           INPUT_PPPOE_PASSWORD: ${{ inputs.pppoe_password || '123456' }}
         run: |
-          profile="${INPUT_PROFILE:-4096}"
+          profile="${INPUT_PROFILE:-2048}"
 
           if [ "$INPUT_INCLUDE_DOCKER" = "yes" ]; then
             include_docker="yes"

@@ -31,7 +31,7 @@
 ## 项目特性
 
 - **基于官方 ImageBuilder 容器构建**：工作流固定基于 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，采用 OpenWrt 25.12 新版 `apk-tools` 包管理体系与 Linux 6.12 内核。
-- **自定义固件容量与网络默认配置**：默认根分区大小 `4096 MB`（`4GB`，可按需调整），默认 LAN 口 IP 为 `10.10.10.10`。
+- **自定义固件容量与网络默认配置**：默认根分区大小 `2048 MB`（`2GB`，可按需调整），默认 LAN 口 IP 为 `10.10.10.10`。
 - **可选组件按需集成**：通过 GitHub Actions 参数控制是否预装 `luci-i18n-dockerman-zh-cn`（Docker 管理），通过 `shell/apk-custom-packages.sh` 开关第三方插件与独立模块。
 - **模块化上游包注入**：针对官方源未收录或版本滞后的工具，提供 `shell/*.sh` 独立模块在构建期自动获取、规范重打包（`<name>-<version>.apk`）并按需注入本地索引与验签公钥。
 - **GitHub Actions 异常诊断注解**：统一由 [shell/module-common.sh](shell/module-common.sh) 处理网络请求，遇到 GitHub API 限流（HTTP 403/429）、镜像源回退、404/5xx 或网络超时等情况时自动输出 `::warning` / `::error` 注解。
@@ -71,7 +71,7 @@
 
 | 参数名 | 默认值 | 说明 |
 | --- | --- | --- |
-| `profile` | `4096` | 固件根分区大小（单位 MB），支持英文逗号分隔多个值以连续构建（如 `4096`） |
+| `profile` | `2048` | 固件根分区大小（单位 MB），支持英文逗号分隔多个值以连续构建（如 `2048`） |
 | `include_docker` | `no` | 是否预安装 Docker 管理插件（`yes` 时追加 `luci-i18n-dockerman-zh-cn`） |
 | `enable_pppoe` | `no` | 预留宽带拨号开关环境变量（默认 `no`） |
 | `pppoe_account` | `123456` | 宽带账号环境变量（供扩展使用） |

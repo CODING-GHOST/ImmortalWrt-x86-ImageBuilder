@@ -1,6 +1,6 @@
 #!/bin/bash
 # 初始化可选开关，除非显式传入 yes 否则一律关闭
-PROFILE="${PROFILE:-4096}"
+PROFILE="${PROFILE:-2048}"
 [ "${INCLUDE_DOCKER:-no}" = "yes" ] || INCLUDE_DOCKER="no"
 [ "${ENABLE_PPPOE:-no}" = "yes" ] || ENABLE_PPPOE="no"
 
