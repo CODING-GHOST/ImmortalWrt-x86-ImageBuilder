@@ -41,7 +41,8 @@ jobs:
     runs-on: ubuntu-22.04
     env:
       ROUTER_APK_SDK_IMAGE: immortalwrt/sdk:x86-64-openwrt-25.12.2@sha256:832638cc9b894f155c62abbca029e85b1ae1027575b4e308864897a935c17e87
-      ROUTER_APK_CACHE_PATHS: |
+      ROUTER_APK_MANIFEST: shell/apk/x86_64/25.12.2/router-apks.sha256
+      ROUTER_APK_CACHE_PATHS: |-
         shell/apk/x86_64/25.12.2/unishare
         shell/apk/x86_64/25.12.2/turboacc
         shell/apk/x86_64/25.12.2/kucat-config
@@ -91,15 +92,34 @@ jobs:
             echo "pppoe_password=$pppoe_password"
           } >> "$GITHUB_ENV"
 
+      - name: 校验仓库中的 25.12.2 APK
+        id: router-apk-check
+        env:
+          ROUTER_APK_KEY: router-apks-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.ROUTER_APK_SDK_IMAGE }}-${{ hashFiles('shell/build-router-apks.sh', 'shell/kucat-default.config', 'shell/luci-app-advanced-uninstall/**') }}
+        run: |
+          echo "key=$ROUTER_APK_KEY" >> "$GITHUB_OUTPUT"
+          if [[ -f "$ROUTER_APK_MANIFEST" ]] &&
+             bash shell/router-apk-manifest.sh | cmp -s "$ROUTER_APK_MANIFEST" -; then
+            echo "valid=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "valid=false" >> "$GITHUB_OUTPUT"
+            while IFS= read -r directory; do
+              if [[ -d "$directory" ]]; then
+                find "$directory" -maxdepth 1 -type f -name '*.apk' -delete
+              fi
+            done <<< "$ROUTER_APK_CACHE_PATHS"
+          fi
+
       - name: 恢复 25.12.2 SDK 编译的 APK
         id: router-apk-cache
+        if: steps.router-apk-check.outputs.valid != 'true'
         uses: actions/cache/restore@v5
         with:
           path: ${{ env.ROUTER_APK_CACHE_PATHS }}
-          key: router-apks-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.ROUTER_APK_SDK_IMAGE }}-${{ hashFiles('shell/build-router-apks.sh', 'shell/kucat-default.config', 'shell/luci-app-advanced-uninstall/**') }}
+          key: ${{ steps.router-apk-check.outputs.key }}
 
       - name: 编译 Unishare、Turbo ACC、KuCat 设置和高级卸载 APK
-        if: steps.router-apk-cache.outputs.cache-hit != 'true'
+        if: steps.router-apk-check.outputs.valid != 'true' && steps.router-apk-cache.outputs.cache-hit != 'true'
         run: |
           output="shell/apk/x86_64/25.12.2"
           mkdir -p "$output"
@@ -114,12 +134,35 @@ jobs:
           test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = 0
           docker cp "$container:/tmp/router-apks/." "$output"
 
+      - name: 生成 25.12.2 APK 校验清单
+        if: steps.router-apk-check.outputs.valid != 'true'
+        env:
+          ROUTER_APK_KEY: ${{ steps.router-apk-check.outputs.key }}
+        run: bash shell/router-apk-manifest.sh > "$ROUTER_APK_MANIFEST"
+
       - name: 保存 25.12.2 SDK 编译的 APK
-        if: steps.router-apk-cache.outputs.cache-hit != 'true'
+        if: steps.router-apk-check.outputs.valid != 'true' && steps.router-apk-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
           path: ${{ env.ROUTER_APK_CACHE_PATHS }}
           key: ${{ steps.router-apk-cache.outputs.cache-primary-key }}
+
+      - name: 将 25.12.2 APK 提交到 main
+        if: steps.router-apk-check.outputs.valid != 'true' && github.ref == 'refs/heads/main' && github.repository == 'CODING-GHOST/ImmortalWrt-x86-ImageBuilder'
+        run: |
+          paths=("$ROUTER_APK_MANIFEST")
+          while IFS= read -r directory; do
+            paths+=(":(glob)$directory/*.apk")
+          done <<< "$ROUTER_APK_CACHE_PATHS"
+          git add -A -- "${paths[@]}"
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Archive ImmortalWrt 25.12.2 router APKs'
+          if ! git push origin "HEAD:$GITHUB_REF"; then
+            echo "::warning::APK archive push failed. The workflow will continue with the APKs available in this run."
+          fi
 
       - name: Build ImmortalWrt-x86-64-EFI
         run: |

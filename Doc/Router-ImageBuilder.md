@@ -1,5 +1,7 @@
 # ImmortalWrt 25.12.2 x86-64 ImageBuilder
 
+25.12.2 工作流优先核对仓库 `shell/apk/x86_64/25.12.2/` 中的 SDK 编译 APK 与 `router-apks.sha256`。校验通过时直接用于打包，否则依次尝试恢复 Actions 缓存和使用 SDK 编译。拿到有效 APK 后，`main` 上的工作流会自动提交这 7 个 APK 和校验清单。清单包含 SDK 镜像摘要、编译输入指纹及各包的 SHA-256。
+
 GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，输出 EFI 磁盘镜像、安装器 ISO 及各自的 SHA-256。默认根分区为 2048 MB，Docker 管理插件可以在手动触发时开启。[官方 ImageBuilder、内核与板型文件](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)
 
 ## 安装器 ISO
