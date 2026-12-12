@@ -45,3 +45,5 @@ Thumbs.db
 # 25.12.2 SDK 生成的 APK
 /shell/apk/x86_64/25.12.2/unishare/
 /shell/apk/x86_64/25.12.2/turboacc/
+/shell/apk/x86_64/25.12.2/kucat-config/
+/shell/apk/x86_64/25.12.2/advanced-uninstall/

@@ -1,6 +1,6 @@
 # ImmortalWrt 25.12.2 x86-64 APK 清单
 
-本清单包含 376 个默认显式选包，以及官方基础镜像提供的两个 LuCI 主包和百度网盘依赖 `baidusdk`。完整系统基础包和自动解析的依赖以实际构建生成的 manifest 为准。Docker 管理插件属于可选项。
+本清单包含 379 个默认显式选包，以及官方基础镜像提供的两个 LuCI 主包和百度网盘依赖 `baidusdk`。完整系统基础包和自动解析的依赖以实际构建生成的 manifest 为准。Docker 管理插件属于可选项。
 
 [默认包配置](../shell/router-x86-25.12.2.packages) · [ImageBuilder 构建脚本](../x86-64/build.sh) · [第三方来源与版本](Router-ImageBuilder.md)
 
@@ -33,6 +33,8 @@
   - `luci-i18n-advanced-reboot-zh-cn`
 
 </details>
+
+- `luci-app-advanced-uninstall` · 查找并批量卸载已安装的 APK
 
 <details>
 <summary><code>luci-app-advancedplus</code> · 集中调整路由器的高级设置</summary>
@@ -192,6 +194,13 @@
   - `strongswan-mod-x509`
   - `strongswan-mod-xauth-generic`
   - `strongswan-mod-xcbc`
+
+</details>
+
+<details>
+<summary><code>luci-app-kucat-config</code> · 调整酷猫主题的配色、壁纸和菜单</summary>
+
+  - `luci-i18n-kucat-config-zh-cn`
 
 </details>
 
@@ -627,4 +636,4 @@
 - `zoneinfo-pacific`
 - `zoneinfo-poles`
 
-合计 379 项，关联包按主包归档。
+合计 382 项，关联包按主包归档。

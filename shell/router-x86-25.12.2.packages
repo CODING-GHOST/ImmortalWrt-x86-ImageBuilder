@@ -15,6 +15,7 @@ luci-i18n-rtbwmon-zh-cn
 luci-app-acme
 luci-app-adguardhome
 luci-app-advanced-reboot
+luci-app-advanced-uninstall
 luci-app-advancedplus
 luci-app-appfilter
 luci-app-arpbind
@@ -31,6 +32,7 @@ luci-app-frpc
 luci-app-hd-idle
 luci-app-homeproxy
 luci-app-ipsec-vpnd
+luci-app-kucat-config
 luci-app-minidlna
 luci-app-netwizard
 luci-app-nlbwmon
@@ -69,6 +71,7 @@ luci-i18n-frpc-zh-cn
 luci-i18n-hd-idle-zh-cn
 luci-i18n-homeproxy-zh-cn
 luci-i18n-ipsec-vpnd-zh-cn
+luci-i18n-kucat-config-zh-cn
 luci-i18n-minidlna-zh-cn
 luci-i18n-netwizard-zh-cn
 luci-i18n-nlbwmon-zh-cn

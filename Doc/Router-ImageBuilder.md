@@ -10,7 +10,9 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 ## 首次启动
 
-- LuCI 地址为 `http://10.10.10.10/`，LAN 网段为 `10.10.10.0/24`。OpenSSH 仅监听 LAN 地址的 TCP `22222`，可用 `ssh -p 22222 root@10.10.10.10` 登录。LuCI 和 SSH 共用 `root` 密码，首次启动时只初始化空密码字段。固件使用 SHA-512 crypt 哈希保存约定的初始密码。
+- 默认主机名为 `CCC-IMWrt`。保留设置升级时会沿用已自定义的主机名。
+- 默认主题为 KuCat，预置旧路由器使用的深色模式、绿色配色、字号和壁纸。默认设置随 KuCat 设置 APK 安装，可在「系统 → KuCat 设置」调整。[默认主题配置](../shell/kucat-default.config)
+- LuCI 地址为 `http://10.10.10.10/`，LAN 网段为 `10.10.10.0/24`。OpenSSH 仅监听 LAN 地址的 TCP `22222`，可用 `ssh -p 22222 root@10.10.10.10` 登录。新装时 LuCI 的 `root` 密码留空。在 LuCI 设置密码后即可用同一个密码登录 SSH，OpenSSH 拒绝空密码登录。
 - 多网口按 Linux 接口索引（`ifindex`）从小到大排序。第一个有线接口作为 WAN，其余有线接口加入 `br-lan`。通常第一个是 `eth0`，实际插口编号以设备枚举为准。
 - 单网口时，`eth0.10`（802.1Q VLAN 10）作为 WAN，`eth0` 的无标签流量进入 LAN。连接管理型交换机时，将路由器所接端口的 VLAN 10 配为 tagged，LAN 配为 untagged。
 - WAN 和 WAN6 分别使用 DHCP 和 DHCPv6。防火墙的 WAN 区域默认拒绝发往路由器本机的入站连接，并保留用于 DHCP 和必要 ICMP 的规则。[OpenWrt 网络配置参考](https://openwrt.org/docs/guide-user/network/network_configuration)
@@ -19,7 +21,7 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 [按 LuCI 界面和其他 APK 分类的清单](APK-Packages.md)
 
-[包清单](../shell/router-x86-25.12.2.packages) 的 358 项来自旧路由器的 25.12.2 ISO 迁移方案。[构建脚本](../x86-64/build.sh) 同时加入原方案的基础组件、iStore、QuickStart 和 Unishare，再加入 OpenSSH 服务端及客户端组件。默认禁用 Dropbear 和 Turbo ACC 的开机服务。可在 [可选包脚本](../shell/apk-custom-packages.sh) 继续追加软件包。[BuildImmoWrt 原始清单、盘点与版本](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/Doc/Router-Packages.md)
+[包清单](../shell/router-x86-25.12.2.packages) 包含旧路由器 25.12.2 ISO 迁移的 358 项，以及 KuCat 设置、中文包和高级卸载。[构建脚本](../x86-64/build.sh) 同时加入原方案的基础组件、iStore、QuickStart 和 Unishare，再加入 OpenSSH 服务端及客户端组件。默认禁用 Dropbear 和 Turbo ACC 的开机服务。可在 [可选包脚本](../shell/apk-custom-packages.sh) 继续追加软件包。[BuildImmoWrt 原始清单、盘点与版本](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/Doc/Router-Packages.md)
 
 | 来源 | 在本镜像中的用途 |
 | --- | --- |
@@ -28,10 +30,13 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 | [wukongdaily 第三方商店说明](https://github.com/wukongdaily/store/blob/master/README.md) · [25.12 APK 固定提交](https://github.com/wukongdaily/apk/tree/e287f885d30c76dac82d18ef7565147e6140a541/run/x86) | 构建时解包仓库的 x86 APK，提供 iStore、QuickStart 和 Bandix 中文等。 |
 | [iStoreOS APK 源](https://repo.istoreos.com/repo-apk/) | 百度网盘、实时带宽、商店元数据与依赖共 9 个 APK，使用 [固定下载路径及 SHA-256](../shell/router-x86-25.12.2-istore.sha256)。 |
 | [sirpdboy 高级设置 v1.8.7](https://github.com/sirpdboy/luci-app-advancedplus/releases/tag/v1.8.7) · [网络设置向导 v2.1.5](https://github.com/sirpdboy/luci-app-netwizard/releases/tag/v2.1.5) · [Watchdog v1.0.8](https://github.com/sirpdboy/luci-app-watchdog/releases/tag/v1.0.8) · [酷猫主题 v3.3.2](https://github.com/sirpdboy/luci-theme-kucat/releases/tag/v3.3.2) | 已保存在本仓库的 [8 个 APK](../shell/apk/x86_64/25.12.2/sirpdboy/)。 |
+| [sirpdboy KuCat 设置 v2.2.1](https://github.com/sirpdboy/luci-app-kucat-config/tree/e51de5e4f9c98c234777c26948ff454a2ae3dc99) | 用 25.12.2 SDK 编译设置工具及简体中文 APK。在 LuCI 的「系统 → KuCat 设置」调整配色、壁纸和菜单。 |
 | [LinkEase nas-packages-luci 4b5cec7](https://github.com/linkease/nas-packages-luci/tree/4b5cec731597b60b9644635ca72983655d2aa58f) · [LinkEase nas-packages a3f9f10](https://github.com/linkease/nas-packages/tree/a3f9f1053732101739fcd832f98f8c999f9e7476) | Actions 用 25.12.2 SDK 编译 `luci-app-unishare`、`unishare`、`webdav2`。 |
 | [chenmozhijin/turboacc 530092c](https://github.com/chenmozhijin/turboacc/tree/530092c532839efb96e9f328d34dbf3adff4b557) | SDK 编译 `luci-app-turboacc`，保留 Flow Offload、FullCone 和 BBR 选项，默认关闭加速，未选 Shortcut-FE。 |
 | [OpenClash Meta amd64 v1 内核](https://raw.githubusercontent.com/vernesong/OpenClash/core/master/meta/clash-linux-amd64-v1.tar.gz) · [GeoIP](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat) · [GeoSite](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat) | 跟随上游下载地址，构建时预置到 `/etc/openclash/`。 |
 
-Actions 先用 [SDK 脚本](../shell/build-router-apks.sh) 生成四个 APK，然后交给 [APK 导入脚本](../shell/stage-router-apks.sh) 与 ImageBuilder。首次出包时应核对构建 manifest 中的三个 Unishare 包、`samba4-server`、Turbo ACC、OpenClash 和 iStore，以及首次开机的网口、LuCI 和 SSH。
+Actions 先用 [SDK 脚本](../shell/build-router-apks.sh) 生成七个 APK，然后交给 [APK 导入脚本](../shell/stage-router-apks.sh) 与 ImageBuilder。首次出包时应核对构建 manifest 中的三个 Unishare 包、`samba4-server`、Turbo ACC、OpenClash 和 iStore，以及首次开机的网口、LuCI 和 SSH。
 
-高级卸载仍待补。已检查的 v2.2.0 发布文件缺少 APK 元数据，后端还需修正命令参数处理。[高级卸载原项目](https://github.com/Linsen-Gao/luci-app-advanced-uninstall/releases/tag/v2.2.0) · [原迁移 TODO](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/Doc/TODO.md)
+旧路由器安装的 `luci-app-uninstall` 1.2.0 可在第三方商店找到同版 IPK，其包元数据和后端均依赖 `opkg`。[旧版分发文件](https://github.com/wukongdaily/store/blob/7d68c85c1236d9482b867737eaff425d224b2e79/run/x86/luci-app-uninstall-v1.2.0.run)
+
+25.12.2 从固定提交编译 `luci-app-advanced-uninstall` 的适配版。在「系统 → 高级卸载」可查看、筛选并批量卸载已安装的 APK。适配版复用「系统 → 软件包」的权限和卸载后端，由 APK 处理依赖关系。上传安装和 Docker 清理可从对应的系统页面管理。[候选项目源码](https://github.com/Linsen-Gao/luci-app-advanced-uninstall/tree/bb04df40b1fefbeb6ef467de83c1d05c2c1e7e59)

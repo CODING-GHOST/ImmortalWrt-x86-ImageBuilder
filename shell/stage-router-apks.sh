@@ -5,11 +5,13 @@ apk_dir=shell/apk/x86_64/25.12.2
 mkdir -p packages
 cp -- "$apk_dir"/sirpdboy/*.apk packages/
 
-for package in luci-app-unishare unishare webdav2 luci-app-turboacc; do
-    directory="$apk_dir/unishare"
-    if [[ "$package" == "luci-app-turboacc" ]]; then
-        directory="$apk_dir/turboacc"
-    fi
+for package in luci-app-unishare unishare webdav2 luci-app-turboacc luci-app-kucat-config luci-i18n-kucat-config-zh-cn luci-app-advanced-uninstall; do
+    case "$package" in
+        luci-app-turboacc) directory="$apk_dir/turboacc" ;;
+        luci-app-kucat-config|luci-i18n-kucat-config-zh-cn) directory="$apk_dir/kucat-config" ;;
+        luci-app-advanced-uninstall) directory="$apk_dir/advanced-uninstall" ;;
+        *) directory="$apk_dir/unishare" ;;
+    esac
     apks=("$directory/$package"-[0-9]*.apk)
     if [[ ${#apks[@]} -ne 1 || ! -s "${apks[0]}" ]]; then
         echo "Error: expected exactly one non-empty $package APK in $directory" >&2

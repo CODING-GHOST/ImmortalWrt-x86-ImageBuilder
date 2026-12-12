@@ -92,7 +92,7 @@
 - **[files/etc/uci-defaults/99-custom.sh](files/etc/uci-defaults/99-custom.sh)**
   - WAN 入站默认 `REJECT`，LAN 地址为 `10.10.10.10/24`。
   - 多网口时第一个有线网口做 WAN，其余做 LAN。单网口时带标签的 VLAN 10 做 WAN、无标签流量做 LAN。
-  - OpenSSH 只监听 `10.10.10.10:22222`，允许 root 使用密码或公钥登录。首次启动用哈希初始化空的 root 密码，LuCI 和 SSH 共用此密码。
+  - OpenSSH 只监听 `10.10.10.10:22222`，允许 root 使用密码或公钥登录。新装时 LuCI 的 root 密码留空，设置密码后即可通过 SSH 使用同一个密码。默认主题为 KuCat，采用旧软路由的深色配色和壁纸。
   - 若固件包含 Docker（检测到 `dockerd`），自动创建 `docker` 防火墙区域（`172.16.0.0/12`）与 `docker <-> lan / wan` 转发规则；
   - 更新 `/etc/openwrt_release` 中的 `DISTRIB_DESCRIPTION`。
 - **[files/etc/uci-defaults/99-ssh.sh](files/etc/uci-defaults/99-ssh.sh)**

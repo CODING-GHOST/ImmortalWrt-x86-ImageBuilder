@@ -84,12 +84,14 @@ jobs:
             echo "pppoe_password=$pppoe_password"
           } >> "$GITHUB_ENV"
 
-      - name: 编译 Unishare 和 Turbo ACC APK
+      - name: 编译 Unishare、Turbo ACC、KuCat 设置和高级卸载 APK
         run: |
           output="shell/apk/x86_64/25.12.2"
           mkdir -p "$output"
           container=$(docker create \
             --mount "type=bind,source=$GITHUB_WORKSPACE/shell/build-router-apks.sh,target=/tmp/build-router-apks.sh,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/shell/kucat-default.config,target=/tmp/kucat-default.config,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/shell/luci-app-advanced-uninstall,target=/tmp/luci-app-advanced-uninstall,readonly" \
             immortalwrt/sdk:x86-64-openwrt-25.12.2@sha256:832638cc9b894f155c62abbca029e85b1ae1027575b4e308864897a935c17e87 \
             /bin/bash /tmp/build-router-apks.sh /tmp/router-apks)
           trap 'docker rm -f "$container" >/dev/null' EXIT
