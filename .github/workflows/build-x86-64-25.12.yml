@@ -39,6 +39,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    outputs:
+      release_tag: ${{ steps.tag.outputs.RELEASE_TAG }}
 
     steps:
       - name: Checkout code
@@ -130,6 +132,16 @@ jobs:
           SHA_TMP="`cat ${{ github.workspace }}/bin/targets/x86/64/sha256sums | grep 'immortalwrt-x86-64-generic-ext4-combined-efi.img.gz' | awk '{print $1}'`"
           echo $SHA_TMP *immortalwrt-x86-64-generic-ext4-combined-efi.img.gz > ${{ github.workspace }}/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
 
+      - name: Upload firmware for the installer ISO
+        uses: actions/upload-artifact@v6
+        with:
+          name: firmware-img
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
+            immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
+
       - name: Generate release tag
         id: tag
         run: |
@@ -181,3 +193,53 @@ jobs:
           files: |
             ${{ github.workspace }}/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
             ${{ github.workspace }}/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
+
+  build_installer_iso:
+    runs-on: ubuntu-22.04
+    needs: build
+
+    steps:
+      - name: Checkout the installer
+        uses: actions/checkout@v6
+        with:
+          repository: wukongdaily/img-installer
+          ref: 361ea6138094a2417e62edd01f73fa1160e93e01
+          path: Tmp/img-installer
+          persist-credentials: false
+
+      - name: Download the firmware artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: firmware-img
+          path: Tmp/firmware
+
+      - name: Build the x86-64 installer ISO
+        shell: bash
+        working-directory: Tmp/img-installer
+        run: |
+          image=immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
+          (cd ../firmware && sha256sum --strict --check "$image.sha256")
+          test -s supportFiles/custom/ddd
+          chmod +x supportFiles/custom/build.sh
+          bash autobuild/autobuild.sh "../firmware/$image"
+
+          cd output
+          iso=custom-installer-x86_64.iso
+          test -s "$iso"
+          test "$(dd if="$iso" bs=1 skip=32769 count=5 status=none)" = CD001
+          sha256sum "$iso" > "$iso.sha256"
+
+      - name: Upload the installer ISO to the firmware release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.build.outputs.release_tag }}
+          append_body: true
+          fail_on_unmatched_files: true
+          body: |
+
+            ### Installer ISO
+
+            Boot `custom-installer-x86_64.iso` and run `ddd` in the Debian Live console to choose the installation disk. The installer overwrites the selected disk.
+          files: |
+            Tmp/img-installer/output/custom-installer-x86_64.iso
+            Tmp/img-installer/output/custom-installer-x86_64.iso.sha256

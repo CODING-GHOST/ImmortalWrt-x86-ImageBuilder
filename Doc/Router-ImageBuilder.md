@@ -1,6 +1,12 @@
 # ImmortalWrt 25.12.2 x86-64 ImageBuilder
 
-GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，输出 `immortalwrt-x86-64-generic-ext4-combined-efi.img.gz` 和 SHA-256。默认根分区为 4096 MB，Docker 管理插件可以在手动触发时开启。[官方 ImageBuilder、内核与板型文件](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)
+GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，输出 EFI 磁盘镜像、安装器 ISO 及各自的 SHA-256。默认根分区为 4096 MB，Docker 管理插件可以在手动触发时开启。[官方 ImageBuilder、内核与板型文件](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)
+
+## 安装器 ISO
+
+构建先发布 `immortalwrt-x86-64-generic-ext4-combined-efi.img.gz`，再用同一个镜像生成 `custom-installer-x86_64.iso`，追加到同一 Release。安装器使用固定版本的 [wukongdaily/img-installer](https://github.com/wukongdaily/img-installer/tree/361ea6138094a2417e62edd01f73fa1160e93e01)，沿用 [BuildImmoWrt 的安装器流程](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/.github/workflows/build-iso-25.12.x.yml#L141-L185)。
+
+挂载 ISO 启动 Debian Live 后，在控制台输入 `ddd`，选 `Install Custom OpenWrt`，再选择目标硬盘。确认后会覆盖整块目标硬盘。安装完成后卸载 ISO，从硬盘重启。`ddd` 位于安装器的 `/usr/bin/ddd`。[安装器脚本](https://github.com/wukongdaily/img-installer/blob/361ea6138094a2417e62edd01f73fa1160e93e01/supportFiles/custom/ddd)
 
 ## 首次启动
 

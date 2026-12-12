@@ -42,7 +42,7 @@
 
 | 路径 | 作用说明 |
 | --- | --- |
-| [.github/workflows/build-x86-64-25.12.yml](.github/workflows/build-x86-64-25.12.yml) | GitHub Actions 主构建工作流（支持手动触发，生成镜像、SHA-256 并发布 Release） |
+| [.github/workflows/build-x86-64-25.12.yml](.github/workflows/build-x86-64-25.12.yml) | GitHub Actions 主构建工作流，生成 EFI 磁盘镜像、安装器 ISO 和 SHA-256 并发布到同一 Release |
 | [x86-64/build.sh](x86-64/build.sh) | 容器内构建主脚本，负责合并官方包与第三方包、同步第三方仓库、触发独立模块并调用 `make image` |
 | [x86-64/immortalwrt.config](x86-64/immortalwrt.config) | ImageBuilder 目标配置（`x86_64`、`ext4`、EFI、默认系统组件如 `default-settings-chn`、`dnsmasq-full` 等） |
 | [shell/apk-custom-packages.sh](shell/apk-custom-packages.sh) | 25.12 APK 第三方插件及独立模块启用开关文件（取消注释即启用） |
@@ -342,6 +342,7 @@
 
 - **最新固件镜像**：[immortalwrt-x86-64-generic-ext4-combined-efi.img.gz](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/releases/latest/download/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz)
 - **SHA-256 校验文件**：[immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/releases/latest/download/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256)
+- **安装器 ISO**：[custom-installer-x86_64.iso](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/releases/latest/download/custom-installer-x86_64.iso) · [ISO SHA-256](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/releases/latest/download/custom-installer-x86_64.iso.sha256) · [安装步骤](Doc/Router-ImageBuilder.md#安装器-iso)
 
 将镜像与 `.sha256` 文件放在同一目录下执行校验（输出 `OK` 后再刷机）：
 
