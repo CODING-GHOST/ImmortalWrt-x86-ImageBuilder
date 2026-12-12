@@ -41,3 +41,7 @@ Thumbs.db
 .Trash-*/
 .vscode/
 .idea/
+
+# 25.12.2 SDK 生成的 APK
+/shell/apk/x86_64/25.12.2/unishare/
+/shell/apk/x86_64/25.12.2/turboacc/

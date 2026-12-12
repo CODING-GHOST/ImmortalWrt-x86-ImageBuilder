@@ -82,6 +82,19 @@ jobs:
             echo "pppoe_password=$pppoe_password"
           } >> "$GITHUB_ENV"
 
+      - name: 编译 Unishare 和 Turbo ACC APK
+        run: |
+          output="shell/apk/x86_64/25.12.2"
+          mkdir -p "$output"
+          container=$(docker create \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/shell/build-router-apks.sh,target=/tmp/build-router-apks.sh,readonly" \
+            immortalwrt/sdk:x86-64-openwrt-25.12.2@sha256:832638cc9b894f155c62abbca029e85b1ae1027575b4e308864897a935c17e87 \
+            /bin/bash /tmp/build-router-apks.sh /tmp/router-apks)
+          trap 'docker rm -f "$container" >/dev/null' EXIT
+          docker start --attach "$container"
+          test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = 0
+          docker cp "$container:/tmp/router-apks/." "$output"
+
       - name: Build ImmortalWrt-x86-64-EFI
         run: |
           profiles="$profile"
@@ -142,9 +155,10 @@ jobs:
           echo -e "| FS | ext4 |" >> release.txt
           echo -e "| FI | EFI |" >> release.txt
           echo -e "| Size | "$FILE_SIZE_MB" MB |" >> release.txt
-          echo -e "| Default IP | 192.168.0.1 |\n" >> release.txt
+          echo '| LAN IP | `10.10.10.10/24` |' >> release.txt
+          echo '| LAN SSH | `22222/tcp` |' >> release.txt
+          echo >> release.txt
           sed -i "s|$SHA_TMP|<code>$SHA_TMP<\/code>|g" release.txt
-          sed -i 's/192.168.0.1/<code>192.168.0.1<\/code>/g' release.txt
           echo -e "### Check sha256sums\n" >> release.txt
           printf '> Download the image: %s\n\n' "$asset_url" >> release.txt
           echo '```bash' >> release.txt

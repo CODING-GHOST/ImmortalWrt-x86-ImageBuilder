@@ -4,25 +4,55 @@
 LOGFILE="/etc/config/uci-defaults-log.txt"
 echo "Starting 99-custom.sh at $(date)" >>$LOGFILE
 
-# 设置默认防火墙规则，方便首次访问 WebUI
-uci set firewall.@zone[1].input='ACCEPT'
+# 按内核接口索引识别有线网口，排除无线接口、桥和 VLAN。
+set -- $(
+    for nic in /sys/class/net/*; do
+        [ -e "$nic/device" ] && [ ! -d "$nic/wireless" ] && [ ! -e "$nic/phy80211" ] || continue
+        [ "$(cat "$nic/type")" = 1 ] || continue
+        printf '%s %s\n' "$(cat "$nic/ifindex")" "${nic##*/}"
+    done | sort -n | awk '{print $2}'
+)
+bridge=$(uci -q show network | sed -n "s/^\(network\.[^.]*\)\.name='br-lan'$/\1/p" | head -n 1)
+wan_zone=$(uci -q show firewall | sed -n "s/^\(firewall\.[^.]*\)\.name='wan'$/\1/p" | head -n 1)
+[ -n "$wan_zone" ] || exit 1
+uci set "$wan_zone.input=REJECT" && uci commit firewall || exit 1
 
-# 设置主机名映射，解决安卓原生 TV 无法联网的问题
-# uci add dhcp domain
-# uci set "dhcp.@domain[-1].name=time.android.com"
-# uci set "dhcp.@domain[-1].ip=203.107.6.88"
+if [ "$#" -gt 0 ]; then
+    wan_device=$1
+    shift
+    if [ -n "$bridge" ]; then
+        uci -q delete "$bridge.ports"
+    fi
 
-# LAN 网络设置
-uci set network.lan.proto='static'
-uci set network.lan.ipaddr='192.168.0.1'
-uci set network.lan.netmask='255.255.255.0'
+    if [ "$#" -eq 0 ]; then
+        lan_device=$wan_device
+        # netifd 使用点分设备名创建 802.1Q VLAN。
+        wan_device="$wan_device.10"
+    else
+        if [ -z "$bridge" ]; then
+            bridge="network.$(uci add network device)" || exit 1
+        fi
+        uci set "$bridge.name=br-lan" && uci set "$bridge.type=bridge" || exit 1
+        for nic in "$@"; do
+            uci add_list "$bridge.ports=$nic" || exit 1
+        done
+        lan_device=br-lan
+    fi
 
-# 设置 SSH：dropbear 服务已在构建时禁用，SSH 由 openssh-server 提供；
-# 监听地址与认证方式见 files/etc/ssh/sshd_config.d/10-custom.conf。
-# 下面一行保留给需要重新启用 dropbear 的场景。
-uci set dropbear.@dropbear[0].Interface='lan'
+    uci set "network.lan.device=$lan_device" || exit 1
+    uci set network.wan=interface && uci set network.wan.proto=dhcp &&
+        uci set "network.wan.device=$wan_device" || exit 1
+    uci set network.wan6=interface && uci set network.wan6.proto=dhcpv6 &&
+        uci set "network.wan6.device=$wan_device" || exit 1
+fi
 
-uci commit
+uci set network.lan.proto=static && uci set network.lan.ipaddr=10.10.10.10 &&
+    uci set network.lan.netmask=255.255.255.0 && uci commit network || exit 1
+
+# 如果将来启用 Dropbear，继续把它限制在 LAN。
+if uci -q get 'dropbear.@dropbear[0]' >/dev/null; then
+    uci set 'dropbear.@dropbear[0].Interface=lan' && uci commit dropbear || exit 1
+fi
 
 # 若安装了 dockerd 则设置 docker 的防火墙规则
 if command -v dockerd >/dev/null 2>&1; then

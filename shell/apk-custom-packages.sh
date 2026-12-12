@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============= ImmortalWrt 25.12.x 仓库外的第三方插件 apk =============
-# ============= 若启用 则打开对应注释 ================================
+# 此处仅追加可选包。出厂包清单见 router-x86-25.12.2.packages。
 
 # 首页和网络向导（依赖于 istore 商店，若集成则连同集成 istore 商店）
 # CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-i18n-quickstart-zh-cn"
@@ -56,21 +56,20 @@
 # WireGuard
 # CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-proto-wireguard"
 
-# Tailscale（已内置在 x86-64/build.sh 的 PACKAGES 中，由 shell/tailscale.sh
-# 在构建期重打包上游最新版；这里保持注释，避免重复添加）
+# Tailscale LuCI 社区版（可选，同时在构建期重打包上游 Tailscale）
 # CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-app-tailscale-community luci-i18n-tailscale-community-zh-cn"
 
 # Zerotier
 # CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-i18n-zerotier-zh-cn"
 
 # EasyTier
-CUSTOM_PACKAGES="$CUSTOM_PACKAGES kmod-tun easytier luci-app-easytier luci-i18n-easytier-zh-cn"
+# CUSTOM_PACKAGES="$CUSTOM_PACKAGES kmod-tun easytier luci-app-easytier luci-i18n-easytier-zh-cn"
 
 # Carbon 极简毛玻璃主题 by mrjoechen
-CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-theme-carbon"
+# CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-theme-carbon"
 
 # Netify Agent v5 (DPI 深度包检测、本地日志与 Socket 流输出，自动注入官方 v5 源及验签公钥)
-CUSTOM_PACKAGES="$CUSTOM_PACKAGES netifyd netify-proc-core netify-sink-log netify-sink-socket"
+# CUSTOM_PACKAGES="$CUSTOM_PACKAGES netifyd netify-proc-core netify-sink-log netify-sink-socket"
 
 # FRP
 # CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-i18n-frpc-zh-cn"

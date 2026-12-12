@@ -1,7 +1,7 @@
 # OpenWrt (ImmortalWrt) ImageBuilder
 
 > 这是 [eallion/openwrt 的 ImageBuilder 分支](https://github.com/eallion/openwrt/tree/ImageBuilder) 的独立 x86-64 副本。
-> 固件不预置 SSH 公钥，OpenSSH 保持仅允许密钥登录。需要 SSH 时，可从 LuCI 添加自己的公钥。
+> 25.12.2 的首次启动网络、默认软件包及第三方来源见 [ImageBuilder 配置与来源](Doc/Router-ImageBuilder.md)。
 
 本地同步时先执行 `git fetch upstream`，再执行 `git diff HEAD upstream/ImageBuilder` 查看差异。审核后再合并上游，避免重新带入原作者的 SSH 公钥或发布配置。
 
@@ -31,7 +31,7 @@
 ## 项目特性
 
 - **基于官方 ImageBuilder 容器构建**：工作流固定基于 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，采用 OpenWrt 25.12 新版 `apk-tools` 包管理体系与 Linux 6.12 内核。
-- **自定义固件容量与网络默认配置**：默认根分区大小 `4096 MB`（`4GB`，可按需调整），默认 LAN 口 IP 为 `192.168.0.1`。
+- **自定义固件容量与网络默认配置**：默认根分区大小 `4096 MB`（`4GB`，可按需调整），默认 LAN 口 IP 为 `10.10.10.10`。
 - **可选组件按需集成**：通过 GitHub Actions 参数控制是否预装 `luci-i18n-dockerman-zh-cn`（Docker 管理），通过 `shell/apk-custom-packages.sh` 开关第三方插件与独立模块。
 - **模块化上游包注入**：针对官方源未收录或版本滞后的工具，提供 `shell/*.sh` 独立模块在构建期自动获取、规范重打包（`<name>-<version>.apk`）并按需注入本地索引与验签公钥。
 - **GitHub Actions 异常诊断注解**：统一由 [shell/module-common.sh](shell/module-common.sh) 处理网络请求，遇到 GitHub API 限流（HTTP 403/429）、镜像源回退、404/5xx 或网络超时等情况时自动输出 `::warning` / `::error` 注解。
@@ -77,27 +77,22 @@
 | `pppoe_account` | `123456` | 宽带账号环境变量（供扩展使用） |
 | `pppoe_password` | `123456` | 宽带密码环境变量（供扩展使用） |
 
-工作流启动容器时会自动透传 `GITHUB_ACTIONS` 与 `${{ github.token }}`，用于启用 Actions 日志注解并缓解 `api.github.com` 限流。
+工作流启动容器时会透传 `GITHUB_ACTIONS`，用于启用 Actions 日志注解。
 
 ### 2. 软件包管理与第三方源
 
-固件内置的软件包由两部分合并而成：
+默认包沿用旧路由器的 [25.12.2 ISO 迁移清单](shell/router-x86-25.12.2.packages)。[构建脚本](x86-64/build.sh) 另行加入 iStore、QuickStart、Unishare 和 OpenSSH 等组件，Actions 会先编译 Unishare、WebDAV2、Turbo ACC 所需的 APK。构建阶段还会预置 OpenClash 内核和地理规则文件。
 
-1. **官方软件源内置包（[x86-64/build.sh](x86-64/build.sh)）**
-   默认包含：`bind-dig`、`curl`、`irqbalance`、`luci-app-autoreboot`、`luci-app-homeproxy`、`luci-app-netdata`、`nlbwmon`、`luci-app-nlbwmon`、`luci-app-uhttpd`、`luci-app-vlmcsd`、`luci-app-wol` 及中文语言包、`openssh-server`、`openssh-sftp-server`、`git`、`git-http`、`kmod-tcp-bbr`、`luci-i18n-firewall-zh-cn`、`luci-i18n-package-manager-zh-cn`、`fdisk`、`cfdisk`、`script-utils`。如需增删官方仓库插件，直接修改 `x86-64/build.sh` 中的 `PACKAGES` 变量。
-2. **第三方软件源与按需模块（[shell/apk-custom-packages.sh](shell/apk-custom-packages.sh)）**
-   - 当 `CUSTOM_PACKAGES` 非空时，`x86-64/build.sh` 会自动拉取 `https://github.com/wukongdaily/apk.git` 并运行 `shell/apk-prepare-packages.sh` 解压其中第三方 `.run`/`.apk` 包供安装。
-   - 若启用 `luci-app-ssr-plus`，`x86-64/build.sh` 会自动下载 `mihomo` 内核至 `files/usr/bin/mihomo`。
-   - **独立模块联动**：启用下述独立模块中的包名后，无需手动运行对应脚本，`x86-64/build.sh` 会在 `make image` 前按关键字自动触发对应 `shell/*.sh`。
+如需追加包或启用下述独立模块，修改 [shell/apk-custom-packages.sh](shell/apk-custom-packages.sh)。各软件包来源和版本见 [ImageBuilder 配置与来源](Doc/Router-ImageBuilder.md)。
 
 ### 3. 首次启动初始化脚本
 
 `files/etc/uci-defaults/` 下的脚本会在刷机首次启动的 `S10boot` 阶段（`sysupgrade` 恢复旧配置备份之后）自动按字典序执行一次：
 
 - **[files/etc/uci-defaults/99-custom.sh](files/etc/uci-defaults/99-custom.sh)**
-  - 将默认防火墙 `@zone[1]`（WAN 区域）入站设为 `ACCEPT` 方便首次访问 WebUI；
-  - 固定 LAN 口为静态 IP `192.168.0.1`（掩码 `255.255.255.0`）；
-  - SSH/SFTP 由 `openssh-server` 提供（`dropbear` 服务已禁用），通过 `files/etc/ssh/sshd_config.d/10-custom.conf` 仅监听 LAN，并只允许 root 使用已配置的公钥登录（禁用密码认证）；
+  - WAN 入站默认 `REJECT`，LAN 地址为 `10.10.10.10/24`。
+  - 多网口时第一个有线网口做 WAN，其余做 LAN。单网口时带标签的 VLAN 10 做 WAN、无标签流量做 LAN。
+  - OpenSSH 只监听 `10.10.10.10:22222`，允许 root 使用密码或公钥登录。首次启动用哈希初始化空的 root 密码，LuCI 和 SSH 共用此密码。
   - 若固件包含 Docker（检测到 `dockerd`），自动创建 `docker` 防火墙区域（`172.16.0.0/12`）与 `docker <-> lan / wan` 转发规则；
   - 更新 `/etc/openwrt_release` 中的 `DISTRIB_DESCRIPTION`。
 - **[files/etc/uci-defaults/99-ssh.sh](files/etc/uci-defaults/99-ssh.sh)**
@@ -107,7 +102,6 @@
   - **处理机制**：该脚本排在 `99-default-settings` 之后（`99-z`）运行，且遵循非破坏原则：**仅当检测到 UCI `/etc/config/dhcp` 已配置非空 `logfacility` 时**，才精准删除 `/etc/dnsmasq.conf` 中的 `log-facility=/dev/null` 行，未配置日志时保留系统原有静音行为。
   - **配套日志轮转**：若将 `option logfacility` 指向 `/srv/logs/dnsmasq/dnsmasq.log`，可配合固件预置的 [files/usr/bin/dnsmasq-log-rotate.sh](files/usr/bin/dnsmasq-log-rotate.sh) 加入 `cron`（如 `*/15 * * * * /usr/bin/dnsmasq-log-rotate.sh`），实现“最多保留 `KEEP_DAYS=30` 天、且目录总容量不超过 `MAX_SIZE_MB=1024`（1GB），先到先清理”（超过 `ROTATE_SIZE_MB=100` 自动切分并压缩，参数可在脚本顶部修改）。
 
-> **SSH 端口与刷机保留配置**：构建中默认使用 `22` 端口，不写死端口。如需改端口，在设备上编辑 `/etc/ssh/sshd_config.d/10-custom.conf`，追加一行 `Port 2222` 后执行 `/etc/init.d/sshd restart`。`openssh-server` 自带 `/lib/upgrade/keep.d/openssh-server`，已把该目录与 `authorized_keys` 纳入 sysupgrade 备份，因此保留数据刷机时端口修改与公钥都会保留。
 
 ---
 
