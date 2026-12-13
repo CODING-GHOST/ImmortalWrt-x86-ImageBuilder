@@ -1,5 +1,7 @@
 #!/bin/sh
 
+[ ! -f /etc/router-preserve ] || exit 0
+
 # 按字典序排在 ImmortalWrt default-settings (99-default-settings) 之后执行：
 # 仅当 UCI /etc/config/dhcp 已配置 logfacility 时，移除 99-default-settings 写回的
 # log-facility=/dev/null，避免重复定义 log-facility 导致 dnsmasq 启动失败。

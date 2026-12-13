@@ -210,7 +210,8 @@ echo "$PACKAGES"
 
 # dropbear 与 openssh-server 默认都监听 22 端口，这里禁用 dropbear 服务，
 # 但保留 dropbear 包（继续提供 ssh/scp/dbclient 客户端）。
-if ! make image PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE=$PROFILE DISABLED_SERVICES="$disabled_services"; then
+# 与现有 x86 EFI 系统盘的第一个分区保持一致。
+if ! make image CONFIG_TARGET_KERNEL_PARTSIZE=32 PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE=$PROFILE DISABLED_SERVICES="$disabled_services"; then
     gha_error "x86-64/build.sh" "ImageBuilder 构建镜像失败" "make image 返回非零状态，请查看上方软件包依赖、软件源连通性或磁盘空间日志"
     echo "$(date '+%Y-%m-%d %H:%M:%S') - Error: Build failed!"
     exit 1

@@ -1,5 +1,7 @@
 # OpenWrt (ImmortalWrt) ImageBuilder
 
+> **旧机升级**　请先阅读 [24.10.5 迁移与救援](Doc/upgrade.md)。有 NAS 数据分区时不要用 ISO 覆盖系统盘。
+>
 > 这是 [eallion/openwrt 的 ImageBuilder 分支](https://github.com/eallion/openwrt/tree/ImageBuilder) 的独立 x86-64 副本。
 > 25.12.2 的首次启动网络、默认软件包及第三方来源见 [ImageBuilder 配置与来源](Doc/Router-ImageBuilder.md)。
 

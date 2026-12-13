@@ -4,6 +4,12 @@
 LOGFILE="/etc/config/uci-defaults-log.txt"
 echo "Starting 99-custom.sh at $(date)" >>$LOGFILE
 
+# 迁移包自带标记。旧版普通备份里已配置的 PPPoE 也不能重置。
+if [ -f /etc/router-preserve ] || [ "$(uci -q get network.wan.proto)" = pppoe ]; then
+    logger -t router-upgrade "保留已有网络、网桥和防火墙配置"
+    exit 0
+fi
+
 # 按内核接口索引识别有线网口，排除无线接口、桥和 VLAN。
 set -- $(
     for nic in /sys/class/net/*; do

@@ -12,6 +12,8 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 ## 首次启动
 
+以下网络和 SSH 默认值用于全新安装。从 24.10.5 保留 PPPoE、SSH 公钥及 AdGuardHome YAML 时，请按 [升级说明](upgrade.md) 制作迁移包。EFI 启动分区已改为 32 MiB。
+
 - 默认主机名为 `CCC-IMWrt`。保留设置升级时会沿用已自定义的主机名。
 - 默认主题为 KuCat，预置旧路由器使用的深色模式、绿色配色、字号和壁纸。默认设置随 KuCat 设置 APK 安装，可在「系统 → KuCat 设置」调整。[默认主题配置](../shell/kucat-default.config)
 - LuCI 地址为 `http://10.10.10.10/`，LAN 网段为 `10.10.10.0/24`。OpenSSH 仅监听 LAN 地址的 TCP `22222`，可用 `ssh -p 22222 root@10.10.10.10` 登录。新装时 LuCI 的 `root` 密码留空。在 LuCI 设置密码后即可用同一个密码登录 SSH，OpenSSH 拒绝空密码登录。

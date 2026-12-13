@@ -53,6 +53,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
+      - name: 检查迁移工具与首次启动脚本
+        run: |
+          python3 -m unittest discover -s tests
+          for f in files/etc/init.d/router-check files/etc/uci-defaults/*.sh files/usr/bin/router-*.sh tools/*.sh; do sh -n "$f"; done
+
       - name: Set executable permissions
         run: |
           chmod +x ${{ github.workspace }}/x86-64/build.sh
@@ -194,6 +199,7 @@ jobs:
       - name: Generate Firmware SHA-256
         run: |
           cp ${{ github.workspace }}/bin/targets/x86/64/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz ${{ github.workspace }}
+          python3 tools/check_image.py immortalwrt-x86-64-generic-ext4-combined-efi.img.gz --root-mib "${profile##*,}"
           SHA_TMP="`cat ${{ github.workspace }}/bin/targets/x86/64/sha256sums | grep 'immortalwrt-x86-64-generic-ext4-combined-efi.img.gz' | awk '{print $1}'`"
           echo $SHA_TMP *immortalwrt-x86-64-generic-ext4-combined-efi.img.gz > ${{ github.workspace }}/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
 

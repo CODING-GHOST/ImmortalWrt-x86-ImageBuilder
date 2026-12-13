@@ -1,0 +1,19 @@
+#!/bin/sh /etc/rc.common
+START=99
+
+boot() {
+    [ -f /etc/router-preserve ] || return 0
+    mkdir /tmp/router-check-started 2>/dev/null || return 0
+    (
+        sleep 90
+        # 仅在 DNS 转发仍指向本机且服务启用时重试一次，避免绕过用户的上游。
+        if [ "$(uci -q get adguardhome.config.enabled)" = 1 ] &&
+            uci -q get 'dhcp.@dnsmasq[0].server' | grep -Fq '127.0.0.1#5300' &&
+            ! netstat -lnu | grep -q ':5300 '; then
+            logger -t router-upgrade "DNS 5300 未监听，重试 AdGuardHome"
+            /etc/init.d/adguardhome restart
+            sleep 10
+        fi
+        /usr/bin/router-healthcheck.sh 2>&1 | logger -t router-upgrade
+    ) </dev/null >/dev/null 2>&1 &
+}

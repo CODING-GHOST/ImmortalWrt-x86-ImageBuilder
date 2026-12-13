@@ -41,3 +41,8 @@ Thumbs.db
 .Trash-*/
 .vscode/
 .idea/
+
+# 升级工具缓存及私有迁移包
+__pycache__/
+migration*.tgz
+router-backup*.tar.gz
