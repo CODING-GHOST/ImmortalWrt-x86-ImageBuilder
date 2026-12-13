@@ -7,7 +7,7 @@ mkdir -p packages
 # Independent of the six archived SDK packages.
 pm_dir=shell/apk/partition-manager
 (cd "$pm_dir" && sha256sum -c --strict SHA256SUMS)
-for plugin in luci-app-partition-manager luci-app-github-sysupgrade; do
+for plugin in luci-app-partition-manager luci-app-github-sysupgrade luci-app-strongswan-manager; do
     plugins=("$pm_dir"/"$plugin"-*.apk)
     [[ ${#plugins[@]} -eq 1 && -s "${plugins[0]}" ]] || { echo "缺少唯一的 $plugin APK" >&2; exit 1; }
     grep -Fqx "$(cd "$pm_dir" && sha256sum "${plugins[0]##*/}")" "$pm_dir/SHA256SUMS"

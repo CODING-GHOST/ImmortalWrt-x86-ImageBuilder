@@ -44,7 +44,7 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env: &router_env
-      LUCI_CCC_REF: 0f71cb800b09c3fd4a0db2b882dbd25003658a66
+      LUCI_CCC_REF: 81ef05d460652987fc4b490d1fa1c59f2570d832
       ROUTER_APK_SDK_IMAGE: immortalwrt/sdk:x86-64-openwrt-25.12.2@sha256:832638cc9b894f155c62abbca029e85b1ae1027575b4e308864897a935c17e87
       ROUTER_APK_MANIFEST: shell/apk/x86_64/25.12.2/router-apks.sha256
       ROUTER_APK_CACHE_PATHS: |-
@@ -206,7 +206,7 @@ jobs:
           path: tmp/luci-ccc
           persist-credentials: false
 
-      - name: Build both LuCI plugins for this SDK
+      - name: Build all three LuCI plugins for this SDK
         if: steps.partition-apk.outputs.cache-hit != 'true'
         run: |
           test "$(git -C tmp/luci-ccc rev-parse HEAD)" = "$LUCI_CCC_REF"
@@ -292,7 +292,7 @@ jobs:
           echo -e "| Architecture | x86-64 |" >> release.txt
           echo -e "| FS | ext4 |" >> release.txt
           echo -e "| FI | EFI |" >> release.txt
-          echo "| Partition Manager / GitHub Sysupgrade | [${LUCI_CCC_REF:0:7}](https://github.com/CODING-GHOST/luci-ccc/tree/$LUCI_CCC_REF) |" >> release.txt
+          echo "| Partition Manager / GitHub Sysupgrade / StrongSwan Manager | [${LUCI_CCC_REF:0:7}](https://github.com/CODING-GHOST/luci-ccc/tree/$LUCI_CCC_REF) |" >> release.txt
           echo "| EFI / ROOTFS | ${efi_mib} MiB / ${profile##*,} MiB |" >> release.txt
           echo -e "| Size | "$FILE_SIZE_MB" MB |" >> release.txt
           echo '| LAN IP | `10.10.10.10/24` |' >> release.txt

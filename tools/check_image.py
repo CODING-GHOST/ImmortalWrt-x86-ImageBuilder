@@ -88,7 +88,9 @@ def check(path, root_mib=2048, efi_mib=32, require_guard=False, partition_report
         if require_guard:
             needed.update({b'router-gpt:', b'guardPartitions', b'/tmp/router-loss.grant',
                            b'router_disk()', b'router.upgrade', b'partition.manager',
-                           b'/usr/lib/partition-manager/manager.py', b'luci-app-partition-manager'})
+                           b'/usr/lib/partition-manager/manager.py', b'luci-app-partition-manager',
+                           b'admin/vpn/strongswan-manager', b'strongswan.manager',
+                           b'luci-app-strongswan-manager', b'luci-app-ipsec-vpnd'})
         tail = b''
         for chunk in iter(lambda: image.read(MIB), b''):
             if needed:

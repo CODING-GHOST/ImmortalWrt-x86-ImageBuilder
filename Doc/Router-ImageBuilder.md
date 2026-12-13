@@ -32,9 +32,9 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 每次打包时，[镜像校验工具](../tools/check_image.py) 从本次发布的 EFI 镜像读取 GPT 和 FAT 分配表。通过校验后，Actions 运行摘要和 GitHub Release 会显示相同的分区表，列出各分区的起止扇区、扇区数、容量和 EFI 剩余空间。表中不包含目标设备已有的 NAS 分区。更改 EFI 或根分区大小后无需手动修改发布说明。
 
-## 分区管理 APK
+## LuCI 插件 APK
 
-25.12 工作流先按插件提交、架构和 SDK 摘要恢复独立缓存。未命中时按 `LUCI_CCC_REF` 检出公开仓库 [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc)。核对 SDK 镜像摘要后独立执行 `build-apk.sh`，临时包和校验文件写入 `shell/apk/partition-manager/`。此目录不参加六包归档。打包脚本核对 SHA-256 并导入唯一的 APK，生成后检查固件中的菜单、RPC 和启动脚本特征。更新插件需同步修改固定提交及对应文档。
+25.12 工作流先按插件提交、架构和 SDK 摘要恢复独立缓存。未命中时按 `LUCI_CCC_REF` 检出公开仓库 [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc)。核对 SDK 镜像摘要后独立执行 `build-apk.sh`，临时包和校验文件写入 `shell/apk/partition-manager/`。此目录不参加六包归档。打包脚本分别核对分区管理、GitHub 系统升级、StrongSwan 管理的 SHA-256，每个插件只导入一个 APK，生成后检查固件中的菜单、RPC 和启动脚本特征。更新插件需同步修改固定提交及对应文档。
 
 ## 安装器 ISO
 
