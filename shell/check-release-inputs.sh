@@ -8,10 +8,16 @@ if [[ "$GITHUB_REF" == refs/heads/main ]]; then
   while IFS= read -r directory; do
     inputs+=(":(exclude,glob)$directory/*.apk")
   done <<< "$ROUTER_APK_CACHE_PATHS"
-  if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- "${inputs[@]}"; then
-    echo "::warning::main 构建输入已更新，跳过旧版发布。" >&2
-    echo "current=false" >> "$GITHUB_OUTPUT"
+  if git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- "${inputs[@]}"; then
+    echo "current=true" >> "$GITHUB_OUTPUT"
     exit 0
+  else
+    status=$?
+    # git diff 返回 1 表示存在差异，其余错误不能当作有效比较。
+    if [[ $status -ne 1 ]]; then exit "$status"; fi
+    echo "::warning::main 构建输入已更新，本次固件将发布为 Pre-release。" >&2
   fi
+else
+  echo "::notice::非 main 分支构建将发布为 Pre-release。"
 fi
-echo "current=true" >> "$GITHUB_OUTPUT"
+echo "current=false" >> "$GITHUB_OUTPUT"

@@ -4,7 +4,9 @@
 
 [APK 归档脚本](../shell/archive-router-apks.sh) 每次获取最新 main，在临时 Git 索引中仅提交这 7 个文件，原工作区继续使用启动构建时的代码。若其他提交抢先推送，等待 2、4、8 秒后分别重试，每次重新核对 SDK 输入。远端内容相同则直接完成。SDK 输入变化或远端归档被其他提交改写时停止推送，不强制覆盖。
 
-推送未完成时，到本次 Actions 运行页的 Artifacts 下载 `router-apks-25.12.2-运行ID-尝试序号`，保留 30 天。下次从最新 main 发起构建会优先尝试已有缓存。固件发布前再核对 main 的构建文件。仅自动归档或文档更新不影响发布。若构建输入已改变，则保留本次固件 Artifact，跳过旧版 Release 及 ISO 构建。
+推送未完成时，到本次 Actions 运行页的 Artifacts 下载 `router-apks-25.12.2-运行ID-尝试序号`，保留 30 天。下次从最新 main 发起构建会优先尝试已有缓存。
+
+固件构建成功后继续生成 ISO。四个附件上传并验证后才比较本次提交和最新 main 的构建文件。构建输入一致时发布正式版并标为 Latest，仅文档更新或 SDK APK 自动归档不影响判断。若构建输入已变化，或本次从其他分支发起，仍发布完整的 Pre-release，保留实际构建提交和分区表，原 Latest 不变。获取或比较远端失败时保留草稿，重试发布任务即可。
 
 GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，输出 EFI 磁盘镜像、安装器 ISO 及各自的 SHA-256。默认根分区为 2048 MB，Docker 管理插件可以在手动触发时开启。[官方 ImageBuilder、内核与板型文件](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)
 

@@ -266,12 +266,7 @@ jobs:
             immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
             immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
 
-      - name: 检查构建输入
-        id: source
-        run: bash shell/check-release-inputs.sh
-
-      - name: Generate release tag
-        if: steps.source.outputs.current == 'true'
+      - name: 生成固件发布说明
         id: tag
         run: |
           SHA_TMP=$(cut -d' ' -f1 immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256)
@@ -282,7 +277,6 @@ jobs:
           echo "RELEASE_TAG=$RELEASE_TAG" >> $GITHUB_OUTPUT
           : > release.txt
           echo -e "### ImmortalWrt 25.12 x86-64\n" >> release.txt
-          echo -e "The current ImmortalWrt build is linked below. It is adviced to use the latest available release if possible.\n" >> release.txt
           echo "| Meta | Detail |" >> release.txt
           echo "| --- | --- |" >> release.txt
           echo "| Build commit | $GITHUB_SHA |" >> release.txt
@@ -325,7 +319,6 @@ jobs:
           NOTES
 
       - name: 保存发布说明
-        if: steps.source.outputs.current == 'true'
         uses: actions/upload-artifact@v6
         with:
           name: release-notes
@@ -338,7 +331,6 @@ jobs:
       contents: read
     runs-on: ubuntu-22.04
     needs: build
-    if: needs.build.outputs.release_tag != ''
 
     steps:
       - name: Checkout the installer
@@ -407,15 +399,12 @@ jobs:
           name: release-notes
           path: notes
 
-      - name: 验证两个镜像并复查构建输入
-        id: source
+      - name: 验证固件和 ISO 校验文件
         run: |
           (cd dist && sha256sum --strict --check immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256 custom-installer-x86_64.iso.sha256)
-          bash shell/check-release-inputs.sh
 
       - name: 将全部四个附件上传至同一草稿
         id: draft
-        if: steps.source.outputs.current == 'true'
         uses: softprops/action-gh-release@v3
         with:
           draft: true
@@ -430,8 +419,8 @@ jobs:
             dist/custom-installer-x86_64.iso
             dist/custom-installer-x86_64.iso.sha256
 
-      - name: 核对草稿附件后发布
-        if: steps.source.outputs.current == 'true'
+      - name: 核对草稿附件并确定发布类型
+        id: source
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ steps.draft.outputs.id }}
@@ -439,4 +428,27 @@ jobs:
         run: |
           endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
           gh api "$endpoint" | python3 tools/verify_release.py
-          gh api --method PATCH "$endpoint" -F draft=false --jq .html_url
+          bash shell/check-release-inputs.sh
+
+      - name: 发布正式版或预发布版
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+          CURRENT: ${{ steps.source.outputs.current }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          case "$CURRENT" in
+            true)
+              gh api --method PATCH "$endpoint" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
+              ;;
+            false)
+              {
+                echo "> **预发布版** 此固件基于 \`$GITHUB_SHA\` 构建，未标记为 Latest。"
+                echo
+                cat notes/release.txt
+              } > prerelease.md
+              gh api --method PATCH "$endpoint" -F draft=false -F prerelease=true -f make_latest=false \
+                -F body=@prerelease.md --jq .html_url
+              ;;
+            *) echo "::error::未能确定发布类型，保留草稿"; exit 1 ;;
+          esac

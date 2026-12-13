@@ -59,6 +59,37 @@ class Archive(unittest.TestCase):
         self.assertEqual(self.git('runner', 'diff', '--cached', '--name-only'), 'local.txt')
         return result.stdout
 
+    def test_release_channel(self):
+        output = self.root/'outputs'
+        env = dict(self.env, GITHUB_SHA=self.base, GITHUB_OUTPUT=str(output),
+                   GITHUB_REF='refs/heads/main', ROUTER_APK_MANIFEST='shell/archive/router-apks.sha256',
+                   ROUTER_APK_CACHE_PATHS='shell/archive')
+        def current():
+            output.write_text('')
+            subprocess.run(['bash', str(ROOT/'shell/check-release-inputs.sh')], cwd=self.runner,
+                           env=env, capture_output=True, check=True)
+            return output.read_text().strip()
+
+        self.assertEqual(current(), 'current=true')
+        editor = self.root/'editor'
+        (editor/'README.md').write_text('docs')
+        (editor/'shell/archive').mkdir()
+        (editor/'shell/archive/router-apks.sha256').write_text('manifest')
+        (editor/'shell/archive/test.apk').write_bytes(b'apk')
+        self.publish()
+        self.assertEqual(current(), 'current=true')
+        env['GITHUB_REF'] = 'refs/heads/test'
+        self.assertEqual(current(), 'current=false')
+        env['GITHUB_REF'] = 'refs/heads/main'
+        workflow = editor/WORKFLOW
+        workflow.write_text(workflow.read_text().replace('LUCI_CCC_REF: ', 'LUCI_CCC_REF: updated-'))
+        self.publish()
+        self.assertEqual(current(), 'current=false')
+        env['GITHUB_SHA'] = 'missing-commit'
+        with self.assertRaises(subprocess.CalledProcessError):
+            current()
+        self.assertEqual(output.read_text(), '')
+
     def test_new_main_retry_and_duplicate(self):
         (self.root/'editor/README.md').write_text('manual')
         self.publish()
