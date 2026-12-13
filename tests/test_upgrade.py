@@ -12,7 +12,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
-from check_image import check, free_bytes, layout, MIB
+from check_image import check, free_bytes, layout, partition_markdown, MIB
 from prepare import validate
 
 
@@ -31,6 +31,16 @@ def partition_table(boot_mib, root_mib=2048):
 
 
 class Upgrade(unittest.TestCase):
+    def test_release_partitions(self):
+        for efi, root, start, end in [(32, 2048, 66048, 4260351), (128, 4096, 262656, 8651263)]:
+            parts = layout(partition_table(efi, root), root, efi)
+            report = partition_markdown(parts, 12*MIB)
+            self.assertIn('| 34 | 511 | 478 | 239 KiB |', report)
+            self.assertIn(f'| 512 | {start-1} | {efi*2048} | {efi} MiB |', report)
+            self.assertIn(f'| {start} | {end} | {root*2048} | {root} MiB |', report)
+            self.assertIn('12.00 MiB', report)
+            self.assertNotIn('| p3 |', report)
+
     def test_layout(self):
         h = partition_table(32)
         self.assertEqual(layout(h, 2048)[2], (66048, 4194304))
@@ -65,12 +75,17 @@ class Upgrade(unittest.TestCase):
                 out.write(boot)
                 out.write(root)
         write()
+        report = self.d/'partitions.md'
         with self.assertRaisesRegex(ValueError, '缺少迁移'):
-            check(image, 1)
+            check(image, 1, partition_report=report)
+        self.assertFalse(report.exists())
         scripts = b''.join(p.read_bytes() for p in (ROOT/'files/etc').rglob('*') if p.is_file())
         root[4096:4096+len(scripts)] = scripts
         write()
-        self.assertGreater(check(image, 1), 8*MIB)
+        report.write_text('old')
+        self.assertGreater(check(image, 1, partition_report=report), 8*MIB)
+        self.assertIn('| 66048 | 68095 | 2048 | 1 MiB |', report.read_text())
+        self.assertNotIn('old', report.read_text())
 
     def setUp(self):
         d = tempfile.TemporaryDirectory()

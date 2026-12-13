@@ -8,6 +8,10 @@
 
 GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，输出 EFI 磁盘镜像、安装器 ISO 及各自的 SHA-256。默认根分区为 2048 MB，Docker 管理插件可以在手动触发时开启。[官方 ImageBuilder、内核与板型文件](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)
 
+## 发布说明中的分区表
+
+每次打包时，[镜像校验工具](../tools/check_image.py) 从本次发布的 EFI 镜像读取 GPT 和 FAT 分配表。通过校验后，Actions 运行摘要和 GitHub Release 会显示相同的分区表，列出各分区的起止扇区、扇区数、容量和 EFI 剩余空间。表中不包含目标设备已有的 NAS 分区。更改 EFI 或根分区大小后无需手动修改发布说明。
+
 ## 分区管理 APK
 
 25.12 工作流先按插件提交、架构和 SDK 摘要恢复独立缓存。未命中时按 `LUCI_CCC_REF` 检出公开仓库 [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc)。核对 SDK 镜像摘要后独立执行 `build-apk.sh`，临时包和校验文件写入 `shell/apk/partition-manager/`。此目录不参加六包归档。打包脚本核对 SHA-256 并导入唯一的 APK，生成后检查固件中的菜单、RPC 和启动脚本特征。更新插件需同步修改固定提交及对应文档。

@@ -247,11 +247,13 @@ jobs:
         run: |
           image=immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
           cp "bin/targets/x86/64/$image" .
-          python3 tools/check_image.py "$image" --root-mib "${profile##*,}" --efi-mib "$efi_mib" --require-guard
+          python3 tools/check_image.py "$image" --root-mib "${profile##*,}" --efi-mib "$efi_mib" --require-guard \
+            --partition-report "$RUNNER_TEMP/partitions.md"
           files/usr/sbin/router-gpt verify-image "$image"
           sha256sum "$image" > "$image.sha256"
           expected=$(awk -v name="$image" '{sub(/^\*?(\.\/)?/, "", $2)} $2 == name {print $1}' bin/targets/x86/64/sha256sums)
           test "$(cut -d' ' -f1 "$image.sha256")" = "$expected"
+          cat "$RUNNER_TEMP/partitions.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload firmware for the installer ISO
         uses: actions/upload-artifact@v6
@@ -301,6 +303,9 @@ jobs:
           echo '| LAN SSH | `22222/tcp` |' >> release.txt
           echo >> release.txt
           sed -i "s|$SHA_TMP|<code>$SHA_TMP<\/code>|g" release.txt
+          test -s "$RUNNER_TEMP/partitions.md"
+          cat "$RUNNER_TEMP/partitions.md" >> release.txt
+          echo >> release.txt
           echo -e "### Check sha256sums\n" >> release.txt
           printf '> Download the image: %s\n\n' "$asset_url" >> release.txt
           echo '```bash' >> release.txt
