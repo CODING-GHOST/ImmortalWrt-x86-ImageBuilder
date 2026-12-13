@@ -1,0 +1,6 @@
+{
+  "router-upgrade": {
+    "description": "Check system partitions and confirm destructive firmware changes",
+    "write": { "ubus": { "router.upgrade": [ "inspect", "authorize", "cancel" ] } }
+  }
+}

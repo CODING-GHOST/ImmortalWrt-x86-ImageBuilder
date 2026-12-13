@@ -7,7 +7,7 @@
 
 本地同步时先执行 `git fetch upstream`，再执行 `git diff HEAD upstream/ImageBuilder` 查看差异。审核后再合并上游，避免重新带入原作者的 SSH 公钥或发布配置。
 
-基于 GitHub Actions 与 `immortalwrt/imagebuilder` 容器自动化构建 ImmortalWrt 25.12（`x86-64`、`ext4`、EFI）固件镜像的工作流仓库，支持自定义根分区大小、可选 Docker 及按需启用第三方 APK 独立模块。
+基于 GitHub Actions 与 `immortalwrt/imagebuilder` 容器自动化构建 ImmortalWrt 25.12（`x86-64`、`ext4`、EFI）固件镜像的工作流仓库，支持自定义 EFI 和根分区大小、可选 Docker 及按需启用第三方 APK 独立模块。
 
 [![GitHub](https://img.shields.io/github/license/wukongdaily/AutoBuildImmortalWrt.svg?label=LICENSE&logo=github&logoColor=%20)](https://github.com/wukongdaily/AutoBuildImmortalWrt/blob/master/LICENSE) [![build-x86-64-immortalwrt-25.12](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/workflows/build-x86-64-25.12.yml/badge.svg?branch=main)](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/workflows/build-x86-64-25.12.yml)
 
@@ -33,7 +33,7 @@
 ## 项目特性
 
 - **基于官方 ImageBuilder 容器构建**：工作流固定基于 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，采用 OpenWrt 25.12 新版 `apk-tools` 包管理体系与 Linux 6.12 内核。
-- **自定义固件容量与网络默认配置**：默认根分区大小 `2048 MB`（`2GB`，可按需调整），默认 LAN 口 IP 为 `10.10.10.10`。
+- **可配置分区大小**。默认 EFI 为 32 MiB，根分区为 2048 MiB。
 - **可选组件按需集成**：通过 GitHub Actions 参数控制是否预装 `luci-i18n-dockerman-zh-cn`（Docker 管理），通过 `shell/apk-custom-packages.sh` 开关第三方插件与独立模块。
 - **模块化上游包注入**：针对官方源未收录或版本滞后的工具，提供 `shell/*.sh` 独立模块在构建期自动获取、规范重打包（`<name>-<version>.apk`）并按需注入本地索引与验签公钥。
 - **GitHub Actions 异常诊断注解**：统一由 [shell/module-common.sh](shell/module-common.sh) 处理网络请求，遇到 GitHub API 限流（HTTP 403/429）、镜像源回退、404/5xx 或网络超时等情况时自动输出 `::warning` / `::error` 注解。
@@ -63,6 +63,10 @@
 
 ---
 
+## 分区管理
+
+25.12.2 内置 [luci-app-partition-manager](https://github.com/CODING-GHOST/luci-ccc/tree/1d86feffd68d8e6e0faa8c5cdb4e2041c49e70a5/luci-app-partition-manager)，位于 **系统 → 分区管理**。它可移动同盘第三个 ext4 数据分区并预留空间。调整会卸载数据分区并重启，务必先准备独立备份。旧机首次升级仍须匹配当前分区大小。详见[操作说明](Doc/upgrade.md)。
+
 ## 构建与自定义配置
 
 ### 1. GitHub Actions 构建参数
@@ -73,11 +77,14 @@
 
 | 参数名 | 默认值 | 说明 |
 | --- | --- | --- |
-| `profile` | `2048` | 固件根分区大小（单位 MB），支持英文逗号分隔多个值以连续构建（如 `2048`） |
+| `efi_mib` | `32` | EFI 分区大小，单位 MiB。扩容示例为 `128` |
+| `profile` | `2048` | 根分区大小，单位 MiB。4 GiB 填 `4096`。多个值以英文逗号分隔，发布最后一个 |
 | `include_docker` | `no` | 是否预安装 Docker 管理插件（`yes` 时追加 `luci-i18n-dockerman-zh-cn`） |
 | `enable_pppoe` | `no` | 预留宽带拨号开关环境变量（默认 `no`） |
 | `pppoe_account` | `123456` | 宽带账号环境变量（供扩展使用） |
 | `pppoe_password` | `123456` | 宽带密码环境变量（供扩展使用） |
+
+旧固件首次升级请保持默认值。需要扩容时先阅读[分区保护和数据迁移](Doc/upgrade.md#分区保护和数据迁移)。
 
 工作流启动容器时会透传 `GITHUB_ACTIONS`，用于启用 Actions 日志注解。
 

@@ -1,6 +1,9 @@
 #!/bin/bash
 # 初始化可选开关，除非显式传入 yes 否则一律关闭
 PROFILE="${PROFILE:-2048}"
+EFI_MIB="${EFI_MIB:-32}"
+[[ "$EFI_MIB" =~ ^[1-9][0-9]{1,3}$ && "$PROFILE" =~ ^[1-9][0-9]{2,4}$ ]] &&
+    (( EFI_MIB >= 32 && EFI_MIB <= 1024 && PROFILE >= 512 && PROFILE <= 32768 )) || exit 1
 [ "${INCLUDE_DOCKER:-no}" = "yes" ] || INCLUDE_DOCKER="no"
 [ "${ENABLE_PPPOE:-no}" = "yes" ] || ENABLE_PPPOE="no"
 
@@ -110,7 +113,7 @@ else
     PACKAGES="$PACKAGES luci-i18n-package-manager-zh-cn luci-i18n-ttyd-zh-cn luci-i18n-filemanager-zh-cn"
     PACKAGES="$PACKAGES openssh-server openssh-sftp-server openssh-client openssh-sftp-client"
     PACKAGES="$PACKAGES luci-app-store luci-app-quickstart luci-i18n-quickstart-zh-cn quickstart"
-    PACKAGES="$PACKAGES luci-app-unishare unishare webdav2"
+    PACKAGES="$PACKAGES luci-app-unishare unishare webdav2 luci-app-partition-manager"
     disabled_services="dropbear turboacc"
 fi
 
@@ -210,8 +213,13 @@ echo "$PACKAGES"
 
 # dropbear 与 openssh-server 默认都监听 22 端口，这里禁用 dropbear 服务，
 # 但保留 dropbear 包（继续提供 ssh/scp/dbclient 客户端）。
-# 与现有 x86 EFI 系统盘的第一个分区保持一致。
-if ! make image CONFIG_TARGET_KERNEL_PARTSIZE=32 PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE=$PROFILE DISABLED_SERVICES="$disabled_services"; then
+# 25.12 必须同时包含保护程序、验证插件和 LuCI 确认页。
+if [[ "$IS_2410" -eq 0 ]]; then
+    [[ -x files/usr/sbin/router-gpt && -x files/usr/libexec/rpcd/router.upgrade &&
+       -s files/www/luci-static/resources/view/system/flash.js && -s files/lib/upgrade/platform.sh ]] ||
+       { echo '请先在 Linux x86-64 构建机运行 python3 tools/build_guard.py' >&2; exit 1; }
+fi
+if ! make image CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE="$PROFILE" DISABLED_SERVICES="$disabled_services"; then
     gha_error "x86-64/build.sh" "ImageBuilder 构建镜像失败" "make image 返回非零状态，请查看上方软件包依赖、软件源连通性或磁盘空间日志"
     echo "$(date '+%Y-%m-%d %H:%M:%S') - Error: Build failed!"
     exit 1

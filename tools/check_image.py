@@ -12,7 +12,7 @@ def require(ok, message):
         raise ValueError(message)
 
 
-def layout(header, root_mib):
+def layout(header, root_mib, efi_mib=32):
     require(header[510:512] == b'\x55\xaa' and header[512:520] == b'EFI PART', '需要 EFI/GPT 镜像')
     gpt = bytearray(header[512:604])
     crc = struct.unpack_from('<I', gpt, 16)[0]
@@ -27,7 +27,7 @@ def layout(header, root_mib):
         if any(entry[:16]):
             first, last = struct.unpack_from('<QQ', entry, 32)
             parts[i+1] = (first, last-first+1)
-    require(parts == {1: (512, 65536), 2: (66048, root_mib*2048), 128: (34, 478)},
+    require(parts == {1: (512, efi_mib*2048), 2: (512+efi_mib*2048, root_mib*2048), 128: (34, 478)},
             f'镜像分区不匹配，禁止升级: {parts}')
     return parts
 
@@ -49,18 +49,22 @@ def free_bytes(boot):
     return sum(empty(i) for i in range(2, clusters+2))*sector*cluster
 
 
-def check(path, root_mib=2048):
+def check(path, root_mib=2048, efi_mib=32, require_guard=False):
     with gzip.open(path, 'rb') as image:
-        layout(image.read(17408), root_mib)
+        parts = layout(image.read(17408), root_mib, efi_mib)
         image.seek(512*512)
-        boot = image.read(32*MIB)
-        require(len(boot) == 32*MIB, 'EFI 分区不完整')
+        boot = image.read(efi_mib*MIB)
+        require(len(boot) == efi_mib*MIB, 'EFI 分区不完整')
         space = free_bytes(boot)
         require(space >= 8*MIB, 'EFI 可用空间小于 8 MiB')
         require(image.read(1082)[1080:1082] == b'\x53\xef', '缺少 ext 文件系统')
         # 本项目是未压缩的 ext4。排除尺寸相同但没有迁移逻辑的旧镜像。
         needed = {b'/etc/router-root-entry', b'adguardhome.config.config_file=',
                   b'router-preserve', b'router-healthcheck.sh', b'PermitRootLogin prohibit-password'}
+        if require_guard:
+            needed.update({b'router-gpt:', b'guardPartitions', b'/tmp/router-loss.grant',
+                           b'router_disk()', b'router.upgrade', b'partition.manager',
+                           b'/usr/lib/partition-manager/manager.py', b'luci-app-partition-manager'})
         tail = b''
         for chunk in iter(lambda: image.read(MIB), b''):
             if needed:
@@ -68,7 +72,7 @@ def check(path, root_mib=2048):
                 needed = {key for key in needed if key not in block}
                 tail = block[-64:]
         require(not needed, f'缺少迁移脚本特征: {needed}')
-        require(image.tell() >= 66048*512 + root_mib*MIB, '根分区不完整')
+        require(image.tell() >= parts[2][0]*512 + root_mib*MIB, '根分区不完整')
     return space
 
 
@@ -76,5 +80,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('image')
     parser.add_argument('--root-mib', type=int, default=2048)
+    parser.add_argument('--efi-mib', type=int, default=32)
+    parser.add_argument('--require-guard', action='store_true')
     args = parser.parse_args()
-    print('EFI 可用字节', check(args.image, args.root_mib))
+    print('EFI 可用字节', check(args.image, args.root_mib, args.efi_mib, args.require_guard))

@@ -1,0 +1,69 @@
+#!/usr/bin/python3 -I
+"""rpcd exec plugin. Never send the password through argv, environment or a file."""
+import json
+import os
+import sys
+import time
+
+GRANT = '/tmp/router-loss.grant'
+
+
+def inspect():
+    import subprocess
+    command = """. /lib/functions.sh
+. /lib/upgrade/common.sh
+. /lib/upgrade/platform.sh
+router_disk || exit 1
+exec /usr/sbin/router-gpt status "/dev/$diskdev" /tmp/firmware.bin"""
+    return json.loads(subprocess.check_output(['/bin/sh', '-c', command], timeout=20))
+
+
+def authenticate(password):
+    import ctypes
+    import hmac
+    if not password or '\0' in password or len(password) > 512:
+        return False
+    with open('/etc/shadow') as shadow:
+        hashed = next(line.split(':')[1] for line in shadow if line.startswith('root:'))
+    if not hashed.startswith('$'):
+        return False
+    # ImmortalWrt x86-64 uses musl, which exports crypt(3) in libc.
+    crypt = ctypes.CDLL(None).crypt
+    crypt.argtypes = (ctypes.c_char_p, ctypes.c_char_p)
+    crypt.restype = ctypes.c_char_p
+    return hmac.compare_digest(crypt(password.encode(), hashed.encode()) or b'', hashed.encode())
+
+
+def handle(method, data):
+    import tempfile
+    if method == 'cancel':
+        try:
+            os.unlink(GRANT)
+        except FileNotFoundError:
+            pass
+        return {'ok': True}
+    if method == 'inspect':
+        return inspect()
+    if method != 'authorize' or data.get('confirm') is not True:
+        return {'ok': False}
+    if not authenticate(data.get('password')):
+        time.sleep(2)
+        return {'ok': False}
+    current = inspect()
+    if not current['loss'] or current['key'] != data.get('key'):
+        return {'ok': False}
+    with tempfile.NamedTemporaryFile(mode='w', dir='/tmp', delete=False) as f:
+        f.write('%s %d\n' % (current['key'], int(time.clock_gettime(time.CLOCK_MONOTONIC)) + 180))
+    os.replace(f.name, GRANT)
+    return {'ok': True}
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['list']:
+        print(json.dumps({'inspect': {}, 'cancel': {},
+                          'authorize': {'password': 'str', 'key': 'str', 'confirm': False}}))
+    elif len(sys.argv) == 3 and sys.argv[1] == 'call':
+        try:
+            print(json.dumps(handle(sys.argv[2], json.loads(sys.stdin.readline()))))
+        except Exception:
+            print('{"ok":false}')
