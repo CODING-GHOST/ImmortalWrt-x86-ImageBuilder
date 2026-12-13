@@ -1,0 +1,7 @@
+# router-apks-v1-Linux-X64-immortalwrt/sdk:x86-64-openwrt-25.12.2@sha256:832638cc9b894f155c62abbca029e85b1ae1027575b4e308864897a935c17e87-cada88f97ba946be49f9eb0f711887e553a779302742cf139e57b113cafe305f
+45b56cd67d99857ddac2057df3e9ef032be7613eaec58cead5b687a2af7665a2  shell/apk/x86_64/25.12.2/unishare/luci-app-unishare-1.0.2-r1.apk
+ca2b729b2594837cae5bee388b81565180e393f3fd55518ec7a292b14990d4b1  shell/apk/x86_64/25.12.2/unishare/unishare-1.1.2-r1.apk
+b05f7ebfc8c94dda6fba4a1c7c30013314595fe7de17ad5679c01ff93f7c7ff3  shell/apk/x86_64/25.12.2/unishare/webdav2-4.3.2-r1.apk
+2d91cfb818b8e2c3ceb7161338a8d1b13f0905f38bb64d5de4bfc8a792497b1b  shell/apk/x86_64/25.12.2/turboacc/luci-app-turboacc-1.4-r1.apk
+37f765294b8105d7e068d5731900dcae76e7f17c03f001d2ff944dd7aec0d390  shell/apk/x86_64/25.12.2/kucat-config/luci-app-kucat-config-2.2.1-r20260312.apk
+65639f423ce64b34baebcb645a60a9526f56bc305835839ba4bc5a783670f6b6  shell/apk/x86_64/25.12.2/kucat-config/luci-i18n-kucat-config-zh-cn-26.071.61416~e51de5e.apk
