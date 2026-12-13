@@ -3,13 +3,19 @@ set -euo pipefail
 
 apk_dir=shell/apk/x86_64/25.12.2
 mkdir -p packages
+
+# VUM 原版 APK 独立于 SDK 缓存，校验通过后才导入。
+vum_apk="$apk_dir/vum/luci-app-uninstall-1.2.7-r1.apk"
+vum_sha256=da1b9dabee77170f77e40ce9495793b40b826b6382fb021ad5d7a612ebcc4469
+printf '%s  %s\n' "$vum_sha256" "$vum_apk" | sha256sum -c -
+cp -- "$vum_apk" packages/
+
 cp -- "$apk_dir"/sirpdboy/*.apk packages/
 
-for package in luci-app-unishare unishare webdav2 luci-app-turboacc luci-app-kucat-config luci-i18n-kucat-config-zh-cn luci-app-advanced-uninstall; do
+for package in luci-app-unishare unishare webdav2 luci-app-turboacc luci-app-kucat-config luci-i18n-kucat-config-zh-cn; do
     case "$package" in
         luci-app-turboacc) directory="$apk_dir/turboacc" ;;
         luci-app-kucat-config|luci-i18n-kucat-config-zh-cn) directory="$apk_dir/kucat-config" ;;
-        luci-app-advanced-uninstall) directory="$apk_dir/advanced-uninstall" ;;
         *) directory="$apk_dir/unishare" ;;
     esac
     apks=("$directory/$package"-[0-9]*.apk)
@@ -24,5 +30,5 @@ while read -r sha256 path; do
     apk_file="packages/${path##*/}"
     curl --fail --silent --show-error --location --connect-timeout 15 --max-time 150 --retry 3 \
         "https://repo.istoreos.com/repo-apk/$path" --output "$apk_file"
-    printf '%s  %s\n' "$sha256" "$apk_file" | sha256sum --check
+    printf '%s  %s\n' "$sha256" "$apk_file" | sha256sum -c -
 done < shell/router-x86-25.12.2-istore.sha256

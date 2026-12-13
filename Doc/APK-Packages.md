@@ -34,8 +34,6 @@
 
 </details>
 
-- `luci-app-advanced-uninstall` · 查找并批量卸载已安装的 APK
-
 <details>
 <summary><code>luci-app-advancedplus</code> · 集中调整路由器的高级设置</summary>
 
@@ -341,6 +339,8 @@
 </details>
 
 - `luci-app-turboacc` · 配置流量卸载、FullCone NAT 和 BBR 等加速功能
+
+- `luci-app-uninstall` · VUM插件库 → 高级卸载，按分类查看和批量卸载软件包
 
 <details>
 <summary><code>luci-app-unishare</code> · 统一管理 SMB 和 WebDAV 文件共享</summary>

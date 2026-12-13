@@ -10,8 +10,8 @@ for directory in "${directories[@]}"; do
     apks+=("$directory"/*.apk)
 done
 
-if [[ ${#apks[@]} -ne 7 ]]; then
-    echo "Expected 7 generated router APKs, found ${#apks[@]}" >&2
+if [[ ${#apks[@]} -ne 6 ]]; then
+    echo "Expected 6 generated router APKs, found ${#apks[@]}" >&2
     exit 1
 fi
 for apk in "${apks[@]}"; do

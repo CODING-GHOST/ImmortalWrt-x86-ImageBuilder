@@ -1,6 +1,6 @@
 # ImmortalWrt 25.12.2 x86-64 ImageBuilder
 
-25.12.2 工作流优先核对仓库 `shell/apk/x86_64/25.12.2/` 中的 SDK 编译 APK 与 `router-apks.sha256`。校验通过时直接用于打包，否则依次尝试恢复 Actions 缓存和使用 SDK 编译。拿到有效 APK 后，`main` 上的工作流会自动提交这 7 个 APK 和校验清单。清单包含 SDK 镜像摘要、编译输入指纹及各包的 SHA-256。
+25.12.2 工作流优先核对仓库 `shell/apk/x86_64/25.12.2/` 中的 SDK 编译 APK 与 `router-apks.sha256`。校验通过时直接用于打包，否则依次尝试恢复 Actions 缓存和使用 SDK 编译。拿到有效 APK 后，`main` 上的工作流会自动提交这 6 个 APK 和校验清单。清单包含 SDK 镜像摘要、编译输入指纹及各包的 SHA-256。
 
 GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，输出 EFI 磁盘镜像、安装器 ISO 及各自的 SHA-256。默认根分区为 2048 MB，Docker 管理插件可以在手动触发时开启。[官方 ImageBuilder、内核与板型文件](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)
 
@@ -37,8 +37,10 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 | [chenmozhijin/turboacc 530092c](https://github.com/chenmozhijin/turboacc/tree/530092c532839efb96e9f328d34dbf3adff4b557) | SDK 编译 `luci-app-turboacc`，保留 Flow Offload、FullCone 和 BBR 选项，默认关闭加速，未选 Shortcut-FE。 |
 | [OpenClash Meta amd64 v1 内核](https://raw.githubusercontent.com/vernesong/OpenClash/core/master/meta/clash-linux-amd64-v1.tar.gz) · [GeoIP](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat) · [GeoSite](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat) | 跟随上游下载地址，构建时预置到 `/etc/openclash/`。 |
 
-Actions 先用 [SDK 脚本](../shell/build-router-apks.sh) 生成七个 APK，然后交给 [APK 导入脚本](../shell/stage-router-apks.sh) 与 ImageBuilder。首次出包时应核对构建 manifest 中的三个 Unishare 包、`samba4-server`、Turbo ACC、OpenClash 和 iStore，以及首次开机的网口、LuCI 和 SSH。
+Actions 先用 [SDK 脚本](../shell/build-router-apks.sh) 生成六个 APK，然后交给 [APK 导入脚本](../shell/stage-router-apks.sh) 与 ImageBuilder。首次出包时应核对构建 manifest 中的三个 Unishare 包、`samba4-server`、Turbo ACC、OpenClash 和 iStore，以及首次开机的网口、LuCI 和 SSH。
 
 旧路由器安装的 `luci-app-uninstall` 1.2.0 可在第三方商店找到同版 IPK，其包元数据和后端均依赖 `opkg`。[旧版分发文件](https://github.com/wukongdaily/store/blob/7d68c85c1236d9482b867737eaff425d224b2e79/run/x86/luci-app-uninstall-v1.2.0.run)
 
-25.12.2 从固定提交编译 `luci-app-advanced-uninstall` 的适配版。在「系统 → 高级卸载」可查看、筛选并批量卸载已安装的 APK。适配版复用「系统 → 软件包」的权限和卸载后端，由 APK 处理依赖关系。上传安装和 Docker 清理可从对应的系统页面管理。[候选项目源码](https://github.com/Linsen-Gao/luci-app-advanced-uninstall/tree/bb04df40b1fefbeb6ef467de83c1d05c2c1e7e59)
+25.12.2 使用 [VUM 发布站](https://plugin.vumstar.com/download/luci-app-uninstall.apk) 提供的 [luci-app-uninstall 1.2.7-r1](../shell/apk/x86_64/25.12.2/vum/luci-app-uninstall-1.2.7-r1.apk)。构建时从仓库读取原版 APK，校验 SHA-256 后导入。升级时需同步更新文件名和 [导入脚本](../shell/stage-router-apks.sh) 中的校验值。
+
+首次启动后，在「VUM插件库 → 高级卸载」核对插件分类和已安装版本。插件提供图标和卸载问题反馈功能，提交反馈会向 `tb.vumstar.com` 发送数据。

@@ -46,7 +46,6 @@ jobs:
         shell/apk/x86_64/25.12.2/unishare
         shell/apk/x86_64/25.12.2/turboacc
         shell/apk/x86_64/25.12.2/kucat-config
-        shell/apk/x86_64/25.12.2/advanced-uninstall
     outputs:
       release_tag: ${{ steps.tag.outputs.RELEASE_TAG }}
 
@@ -95,7 +94,7 @@ jobs:
       - name: 校验仓库中的 25.12.2 APK
         id: router-apk-check
         env:
-          ROUTER_APK_KEY: router-apks-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.ROUTER_APK_SDK_IMAGE }}-${{ hashFiles('shell/build-router-apks.sh', 'shell/kucat-default.config', 'shell/luci-app-advanced-uninstall/**') }}
+          ROUTER_APK_KEY: router-apks-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.ROUTER_APK_SDK_IMAGE }}-${{ hashFiles('shell/build-router-apks.sh', 'shell/kucat-default.config') }}
         run: |
           echo "key=$ROUTER_APK_KEY" >> "$GITHUB_OUTPUT"
           if [[ -f "$ROUTER_APK_MANIFEST" ]] &&
@@ -118,7 +117,7 @@ jobs:
           path: ${{ env.ROUTER_APK_CACHE_PATHS }}
           key: ${{ steps.router-apk-check.outputs.key }}
 
-      - name: 编译 Unishare、Turbo ACC、KuCat 设置和高级卸载 APK
+      - name: 编译 Unishare、Turbo ACC、KuCat 设置 APK
         if: steps.router-apk-check.outputs.valid != 'true' && steps.router-apk-cache.outputs.cache-hit != 'true'
         run: |
           output="shell/apk/x86_64/25.12.2"
@@ -126,7 +125,6 @@ jobs:
           container=$(docker create \
             --mount "type=bind,source=$GITHUB_WORKSPACE/shell/build-router-apks.sh,target=/tmp/build-router-apks.sh,readonly" \
             --mount "type=bind,source=$GITHUB_WORKSPACE/shell/kucat-default.config,target=/tmp/kucat-default.config,readonly" \
-            --mount "type=bind,source=$GITHUB_WORKSPACE/shell/luci-app-advanced-uninstall,target=/tmp/luci-app-advanced-uninstall,readonly" \
             "$ROUTER_APK_SDK_IMAGE" \
             /bin/bash /tmp/build-router-apks.sh /tmp/router-apks)
           trap 'docker rm -f "$container" >/dev/null' EXIT

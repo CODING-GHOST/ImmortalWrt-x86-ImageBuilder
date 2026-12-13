@@ -15,7 +15,6 @@ luci-i18n-rtbwmon-zh-cn
 luci-app-acme
 luci-app-adguardhome
 luci-app-advanced-reboot
-luci-app-advanced-uninstall
 luci-app-advancedplus
 luci-app-appfilter
 luci-app-arpbind
@@ -49,6 +48,7 @@ luci-app-taskplan
 luci-app-timewol
 luci-app-ttyd
 luci-app-turboacc
+luci-app-uninstall
 luci-app-usb-printer
 luci-app-vlmcsd
 luci-app-watchdog
