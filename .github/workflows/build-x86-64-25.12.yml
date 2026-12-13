@@ -190,7 +190,15 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Restore standalone partition manager APK
+        uses: actions/cache@v5
+        id: partition-apk
+        with:
+          path: shell/apk/partition-manager
+          key: partition-apk-v1-${{ runner.arch }}-${{ env.LUCI_CCC_REF }}-${{ env.ROUTER_APK_SDK_IMAGE }}
+
       - name: Checkout public LuCI partition manager
+        if: steps.partition-apk.outputs.cache-hit != 'true'
         uses: actions/checkout@v6
         with:
           repository: CODING-GHOST/luci-ccc
@@ -199,6 +207,7 @@ jobs:
           persist-credentials: false
 
       - name: Build partition manager APK for this SDK
+        if: steps.partition-apk.outputs.cache-hit != 'true'
         run: |
           test "$(git -C tmp/luci-ccc rev-parse HEAD)" = "$LUCI_CCC_REF"
           grep -Fqx "sdk=$ROUTER_APK_SDK_IMAGE" tmp/luci-ccc/build-apk.sh

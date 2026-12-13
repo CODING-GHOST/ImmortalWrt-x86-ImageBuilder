@@ -10,7 +10,7 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 ## 分区管理 APK
 
-25.12 工作流按 `LUCI_CCC_REF` 检出公开仓库 [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc)。核对 SDK 镜像摘要后独立执行 `build-apk.sh`，临时包和校验文件写入 `shell/apk/partition-manager/`。此目录不参加六包归档。打包脚本核对 SHA-256 并导入唯一的 APK，生成后检查固件中的菜单、RPC 和启动脚本特征。更新插件需同步修改固定提交及对应文档。
+25.12 工作流先按插件提交、架构和 SDK 摘要恢复独立缓存。未命中时按 `LUCI_CCC_REF` 检出公开仓库 [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc)。核对 SDK 镜像摘要后独立执行 `build-apk.sh`，临时包和校验文件写入 `shell/apk/partition-manager/`。此目录不参加六包归档。打包脚本核对 SHA-256 并导入唯一的 APK，生成后检查固件中的菜单、RPC 和启动脚本特征。更新插件需同步修改固定提交及对应文档。
 
 ## 安装器 ISO
 
