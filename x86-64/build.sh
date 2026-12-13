@@ -217,10 +217,21 @@ if [[ "$IS_2410" -eq 0 ]]; then
        -s files/www/luci-static/resources/view/system/flash.js && -s files/lib/upgrade/platform.sh ]] ||
        { echo '请先在 Linux x86-64 构建机运行 python3 tools/build_guard.py' >&2; exit 1; }
 fi
+# 只在 25.12 的 APK 安装后、根文件系统打包前修复 HomeProxy。
+if [[ "$IS_2410" -eq 0 && " $PACKAGES " == *" luci-app-homeproxy "* ]]; then
+    hp_tmp=$(mktemp -d) || exit 1
+    trap 'rm -f "$hp_tmp/checked"; rmdir "$hp_tmp"' EXIT
+    export HOMEPROXY_CHECKED="$hp_tmp/checked"
+    export MAKEFILES="${MAKEFILES:-} $PWD/shell/homeproxy.mk"
+fi
 if ! make image CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE="$PROFILE" DISABLED_SERVICES="$disabled_services"; then
     gha_error "x86-64/build.sh" "ImageBuilder 构建镜像失败" "make image 返回非零状态，请查看上方软件包依赖、软件源连通性或磁盘空间日志"
     echo "$(date '+%Y-%m-%d %H:%M:%S') - Error: Build failed!"
     exit 1
 fi
 
+if [[ -n "${hp_tmp:-}" && ! -f "$hp_tmp/checked" ]]; then
+    echo 'HomeProxy 构建检查未执行，请核对 ImageBuilder 的 prepare_rootfs 目标' >&2
+    exit 1
+fi
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Build completed successfully."

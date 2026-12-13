@@ -1,0 +1,68 @@
+Backport immortalwrt/homeproxy 8583c2000ffe3000930e2894fc2b11a7b8414c0e
+Author: Tianling Shen <cnsztl@immortalwrt.org>
+Adapted for the minified LuCI view in 25.12.2 (26.298.29275~c84adb9).
+
+--- a/etc/config/homeproxy
++++ b/etc/config/homeproxy
+@@ -11 +10,0 @@
+-	option sniff_override '1'
+@@ -56 +54,0 @@
+-	option sniff_override '1'
+--- a/etc/homeproxy/scripts/generate_client.uc
++++ b/etc/homeproxy/scripts/generate_client.uc
+@@ -58,4 +58,3 @@
+-    domain_strategy, sniff_override, dns_server, china_dns_server, dns_default_strategy,
+-    dns_default_server, dns_disable_cache, dns_disable_cache_expire, dns_independent_cache,
+-    dns_client_subnet, cache_file_store_rdrc, cache_file_rdrc_timeout, direct_domain_list,
+-    proxy_domain_list;
++    domain_strategy, dns_server, china_dns_server, dns_default_strategy, dns_default_server,
++    dns_disable_cache, dns_disable_cache_expire, dns_independent_cache, dns_client_subnet,
++    cache_file_store_rdrc, cache_file_rdrc_timeout, direct_domain_list, proxy_domain_list;
+@@ -86,2 +84,0 @@
+-
+-	sniff_override = uci.get(uciconfig, uciinfra, 'sniff_override') || '1';
+@@ -103 +99,0 @@
+-	sniff_override = uci.get(uciconfig, uciroutingsetting, 'sniff_override');
+@@ -609,2 +604,0 @@
+-	sniff: true,
+-	sniff_override_destination: strToBool(sniff_override),
+@@ -620,3 +614 @@
+-		listen_port: int(redirect_port),
+-		sniff: true,
+-		sniff_override_destination: strToBool(sniff_override)
++		listen_port: int(redirect_port)
+@@ -632,3 +624 @@
+-		udp_timeout: strToTime(udp_timeout),
+-		sniff: true,
+-		sniff_override_destination: strToBool(sniff_override)
++		udp_timeout: strToTime(udp_timeout)
+@@ -647,3 +637 @@
+-		stack: tcpip_stack,
+-		sniff: true,
+-		sniff_override_destination: strToBool(sniff_override)
++		stack: tcpip_stack
+@@ -797,0 +786,3 @@
++		},
++		{
++			action: 'sniff'
+@@ -799,6 +789,0 @@
+-		/*
+-		 * leave for sing-box 1.13.0
+-		 * {
+-		 * 	action: 'sniff'
+-		 * }
+-		 */
+--- a/etc/homeproxy/scripts/migrate_config.uc
++++ b/etc/homeproxy/scripts/migrate_config.uc
+@@ -54,0 +55,6 @@
++
++/* sniff_override was deprecated in sb 1.11 */
++if (!isEmpty(uci.get(uciconfig, uciinfra, 'sniff_override')))
++	uci.delete(uciconfig, uciinfra, 'sniff_override');
++if (!isEmpty(uci.get(uciconfig, ucirouting, 'sniff_override')))
++	uci.delete(uciconfig, ucirouting, 'sniff_override');
+--- a/www/luci-static/resources/view/homeproxy/client.js
++++ b/www/luci-static/resources/view/homeproxy/client.js
+@@ -45 +45 @@
+-so.value(i,hp.dns_strategy[i]);so=ss.option(form.Flag,'sniff_override',_('Override destination'),_('Override the connection destination address with the sniffed domain.'));so.default=so.enabled;so.rmempty=false;so=ss.option(form.ListValue,'default_outbound',_('Default outbound'),_('Default outbound for connections not matched by any routing rules.'));so.load=function(section_id){delete this.keylist;delete this.vallist;this.value('nil',_('Disable (the service)'));this.value('direct-out',_('Direct'));this.value('block-out',_('Block'));uci.sections(data[0],'routing_node',(res)=>{if(res.enabled==='1')
++so.value(i,hp.dns_strategy[i]);so=ss.option(form.ListValue,'default_outbound',_('Default outbound'),_('Default outbound for connections not matched by any routing rules.'));so.load=function(section_id){delete this.keylist;delete this.vallist;this.value('nil',_('Disable (the service)'));this.value('direct-out',_('Direct'));this.value('block-out',_('Block'));uci.sections(data[0],'routing_node',(res)=>{if(res.enabled==='1')

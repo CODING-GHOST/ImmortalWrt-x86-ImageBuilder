@@ -27,6 +27,7 @@ git fetch --no-tags https://github.com/eallion/openwrt.git refs/heads/ImageBuild
 | --- | --- |
 | 固件与构建环境 | 查 [稳定版目录](https://downloads.immortalwrt.org/releases/) 和 [x86/64 目标](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)。分别记录同系列补丁和跨系列升级。核对工作流的 ImageBuilder 标签、SDK 标签及镜像摘要，确认目标架构、内核 ABI 和对应软件源可用。 |
 | 官方源全部内置包 | 对照 [x86_64 软件源](https://downloads.immortalwrt.org/releases/25.12.2/packages/x86_64/) 及目标内核包索引。使用同版本 ImageBuilder 的 repositories 和 APK 索引，逐包比较固件 manifest 与候选版本，保留修订号，用 `apk version -t` 判断顺序。分别列出升级、降级、缺包和依赖冲突。无固件清单时仅记录源版本，标记缺少装机基线。 |
+| HomeProxy | 对照稳定源主包、中文包及 sing-box 版本。检查 [兼容脚本](../shell/homeproxy-compat.sh) 和 [上游回移补丁](../shell/homeproxy-1.13.patch)。若稳定源已修复，确认生成器使用路由动作 `sniff`、保留 `hijack-dns` 且无旧入站字段，再评估移除补丁。 |
 | VUM 高级卸载 | 见下方专项检查。 |
 | sirpdboy 预置包 | [本地 8 个 APK](../shell/apk/x86_64/25.12.2/sirpdboy/) 对照 [高级设置](https://github.com/sirpdboy/luci-app-advancedplus/releases/latest)、[网络向导](https://github.com/sirpdboy/luci-app-netwizard/releases/latest)、[Watchdog](https://github.com/sirpdboy/luci-app-watchdog/releases/latest)、[KuCat 主题](https://github.com/sirpdboy/luci-theme-kucat/releases/latest)。检查稳定标签、APK 内部版本、架构和 SHA-256，配套检查 3 个中文包和 watchdog 后端。 |
 | SDK 编译的 6 个 APK | 从 [SDK 脚本](../shell/build-router-apks.sh) 提取下表的 4 个源码提交。检查 [导入脚本](../shell/stage-router-apks.sh) 和 [校验清单生成脚本](../shell/router-apk-manifest.sh)。缓存按工作流中的 SDK 摘要及输入文件生成键。缺少产物时记录待编译。SDK 清单仅覆盖这 6 个包。 |
@@ -66,6 +67,25 @@ git fetch --no-tags https://github.com/eallion/openwrt.git refs/heads/ImageBuild
 按日期倒序追加，保留过去记录。每轮写明日期和时区、比较的提交、启用范围、来源、当前值、候选值、判断和下一步。无变化的同类项可合并，变化或异常逐包列出。首次取得的摘要仅作比较基线。网络失败、限流、缺少 manifest 或无法确认来源时写「待复查」，不要记成「无更新」。
 
 如后续要求升级，固定新来源与摘要，核对依赖和同路径冲突。先检查脚本语法和工作流，再核对构建 manifest、镜像校验值与 VM 菜单。记录验证到哪一步。发布记录不包含私钥、凭据或设备登录信息。
+
+### 2026-12-13（日本时间）HomeProxy 构建修复
+
+25.12 在安装稳定源 APK 后、打包根文件系统前回移 [8583c20](https://github.com/immortalwrt/homeproxy/commit/8583c2000ffe3000930e2894fc2b11a7b8414c0e)。覆盖客户端生成器、默认配置、旧配置迁移和 LuCI 客户端页面。保留稳定源包版本与翻译，不重置节点和订阅。旧版文件摘要不符时停止构建，已修复的版本只检查。手动重装未修复的 APK 会覆盖镜像中的修复。
+
+已用发布版 `2026.12.13-0839-49086457356` 提取的四个文件验证补丁和 LuCI 语法。新镜像启动后仍需用测试节点执行 `sing-box check -c /var/run/homeproxy/sing-box-c.json`，验证 DNS 和实际分流。
+
+### 2026-12-13（日本时间）HomeProxy 专项检查
+
+本地与 GitHub main 均为 [f7a1f22](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/commit/f7a1f2204e9d5ec3973a3e69079aae2d33739eac)，检查前工作区干净。仅核查 25.12.2 x86_64 默认清单中的 HomeProxy 与 sing-box 1.13.14 兼容性。已对照官方 APK 目录、稳定版 packages.adb 和两个主包内的 generate_client.uc。
+
+| 来源 | 主包及中文包版本 | 客户端配置生成脚本 |
+| --- | --- | --- |
+| [25.12.2 稳定源](https://downloads.immortalwrt.org/releases/25.12.2/packages/x86_64/luci/) | `26.298.29275~c84adb9`，主包与实机一致 | 与 LuCI openwrt-25.12 分支相同，仍生成已移除的入站嗅探字段 |
+| [快照源](https://downloads.immortalwrt.org/snapshots/packages/x86_64/luci/) | `26.288.37172~7a64c17` | 与 [HomeProxy master](https://github.com/immortalwrt/homeproxy/tree/fadaa676104f59ff6ace480a780a258d846d0aec) 和 [LuCI master](https://github.com/immortalwrt/luci/commit/7a64c173af917e1166047ec523ee638f1f520069) 一致，已使用路由动作 `sniff` |
+
+[上游 8583c20](https://github.com/immortalwrt/homeproxy/commit/8583c2000ffe3000930e2894fc2b11a7b8414c0e) 于 10 月 2 日移除 sing-box 1.13 不再支持的入站字段。快照版本号较低，稳定源重装无法取得修复。建议下次构建仅回移此变更，验证客户端配置、DNS 和实际分流。未安装快照包，未构建或修改设备。
+
+主包 SHA-256 初次记录，稳定版 `adfadd694f70ca8181cebbef790f239b71d44a34011254b7f6fb6e82a90d2225`，快照版 `7bf9439734d1c010ab56996c2f9d396ed494dae3062e570ae66e877a6da4df8c`。
 
 ### 2026-12-13（日本时间）首次记录
 
