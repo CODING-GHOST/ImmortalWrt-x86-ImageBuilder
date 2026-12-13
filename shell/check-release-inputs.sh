@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+# 归档允许跟随 main 前进，镜像只能代表本次检出的源码。
+if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+  git fetch --no-tags origin refs/heads/main
+  inputs=(.github/workflows/build-x86-64-25.12.yml files shell x86-64 tools/check_image.py tools/verify_release.py)
+  inputs+=(":(exclude)$ROUTER_APK_MANIFEST")
+  while IFS= read -r directory; do
+    inputs+=(":(exclude,glob)$directory/*.apk")
+  done <<< "$ROUTER_APK_CACHE_PATHS"
+  if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- "${inputs[@]}"; then
+    echo "::warning::main 构建输入已更新，跳过旧版发布。" >&2
+    echo "current=false" >> "$GITHUB_OUTPUT"
+    exit 0
+  fi
+fi
+echo "current=true" >> "$GITHUB_OUTPUT"

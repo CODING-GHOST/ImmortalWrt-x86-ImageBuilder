@@ -10,7 +10,11 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 ## 安装器 ISO
 
-构建先发布 `immortalwrt-x86-64-generic-ext4-combined-efi.img.gz`，再用同一个镜像生成 `custom-installer-x86_64.iso`，追加到同一 Release。安装器使用固定版本的 [wukongdaily/img-installer](https://github.com/wukongdaily/img-installer/tree/361ea6138094a2417e62edd01f73fa1160e93e01)，沿用 [BuildImmoWrt 的安装器流程](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/.github/workflows/build-iso-25.12.x.yml#L141-L185)。
+工作流先保存固件镜像，再用该镜像生成安装器。两个构建任务各自保存镜像和 SHA-256 到 Actions Artifacts。最后由 `publish` 任务统一上传四个附件到同一份草稿。核对标签、构建提交、附件数量、大小和 GitHub 端 SHA-256 后才公开发布。标签包含工作流运行 ID，避免同一分钟内的构建相互覆盖。
+
+发布失败时，在 Actions 选择「Re-run failed jobs」复用本次构建产物。若已经生成草稿，重试时会按同一标签补齐附件。不要手动提前发布草稿。已公开的不可变 Release 无法补传文件，旧工作流出错时需要在最新 main 上发起新构建。
+
+安装器使用固定版本的 [wukongdaily/img-installer](https://github.com/wukongdaily/img-installer/tree/361ea6138094a2417e62edd01f73fa1160e93e01)，沿用 [BuildImmoWrt 的安装器流程](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/.github/workflows/build-iso-25.12.x.yml#L141-L185)。
 
 挂载 ISO 启动 Debian Live 后，在控制台输入 `ddd`，选 `Install Custom OpenWrt`，再选择目标硬盘。确认后会覆盖整块目标硬盘。安装完成后卸载 ISO，从硬盘重启。`ddd` 位于安装器的 `/usr/bin/ddd`。[安装器脚本](https://github.com/wukongdaily/img-installer/blob/361ea6138094a2417e62edd01f73fa1160e93e01/supportFiles/custom/ddd)
 

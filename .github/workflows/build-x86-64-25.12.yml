@@ -39,7 +39,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    env:
+    env: &router_env
       ROUTER_APK_SDK_IMAGE: immortalwrt/sdk:x86-64-openwrt-25.12.2@sha256:832638cc9b894f155c62abbca029e85b1ae1027575b4e308864897a935c17e87
       ROUTER_APK_MANIFEST: shell/apk/x86_64/25.12.2/router-apks.sha256
       ROUTER_APK_CACHE_PATHS: |-
@@ -57,6 +57,7 @@ jobs:
         run: |
           python3 -m unittest discover -s tests
           bash -n shell/archive-router-apks.sh
+          bash -n shell/check-release-inputs.sh
           for f in files/etc/init.d/router-check files/etc/uci-defaults/*.sh files/usr/bin/router-*.sh tools/*.sh; do sh -n "$f"; done
 
       - name: Set executable permissions
@@ -206,44 +207,39 @@ jobs:
       
       - name: Generate Firmware SHA-256
         run: |
-          cp ${{ github.workspace }}/bin/targets/x86/64/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz ${{ github.workspace }}
-          python3 tools/check_image.py immortalwrt-x86-64-generic-ext4-combined-efi.img.gz --root-mib "${profile##*,}"
-          SHA_TMP="`cat ${{ github.workspace }}/bin/targets/x86/64/sha256sums | grep 'immortalwrt-x86-64-generic-ext4-combined-efi.img.gz' | awk '{print $1}'`"
-          echo $SHA_TMP *immortalwrt-x86-64-generic-ext4-combined-efi.img.gz > ${{ github.workspace }}/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
+          image=immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
+          cp "bin/targets/x86/64/$image" .
+          python3 tools/check_image.py "$image" --root-mib "${profile##*,}"
+          sha256sum "$image" > "$image.sha256"
+          expected=$(awk -v name="$image" '{sub(/^\*?(\.\/)?/, "", $2)} $2 == name {print $1}' bin/targets/x86/64/sha256sums)
+          test "$(cut -d' ' -f1 "$image.sha256")" = "$expected"
 
       - name: Upload firmware for the installer ISO
         uses: actions/upload-artifact@v6
         with:
           name: firmware-img
+          overwrite: true
           compression-level: 0
           if-no-files-found: error
           path: |
             immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
             immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
 
+      - name: 检查构建输入
+        id: source
+        run: bash shell/check-release-inputs.sh
+
       - name: Generate release tag
+        if: steps.source.outputs.current == 'true'
         id: tag
         run: |
-          SHA_TMP="`cat ${{ github.workspace }}/bin/targets/x86/64/sha256sums | grep 'immortalwrt-x86-64-generic-ext4-combined-efi.img.gz' | awk '{print $1}'`"
+          SHA_TMP=$(cut -d' ' -f1 immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256)
           FILE_SIZE=$(du -b "${{ github.workspace }}/bin/targets/x86/64/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz" | awk '{print $1}')
           FILE_SIZE_MB=$(awk -v size="$FILE_SIZE" 'BEGIN { printf "%.2f", size / (1024 * 1024) }')
-          # 归档允许跟随 main 前进，镜像只能代表本次检出的源码。
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            git fetch --no-tags origin refs/heads/main
-            inputs=(.github/workflows/build-x86-64-25.12.yml files shell x86-64 tools/check_image.py)
-            inputs+=(":(exclude)$ROUTER_APK_MANIFEST")
-            while IFS= read -r directory; do
-              inputs+=(":(exclude,glob)$directory/*.apk")
-            done <<< "$ROUTER_APK_CACHE_PATHS"
-            if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- "${inputs[@]}"; then
-              echo "::warning::main 构建输入已更新，保留本次工作流产物，跳过旧版固件和 ISO 发布。"
-              exit 0
-            fi
-          fi
-          RELEASE_TAG=$(date +"%Y.%m.%d-%H%M")
-          CURRENT_DATE=$(TZ='Asia/Shanghai' date "+%a, %b %-e, %Y %H:%M:%S GMT+8")
+          RELEASE_TAG="$(date -u +%Y.%m.%d-%H%M)-$GITHUB_RUN_ID"
+          CURRENT_DATE=$(TZ='Asia/Shanghai' date "+%a, %b %-e, %Y %H:%M:%S JST")
           echo "RELEASE_TAG=$RELEASE_TAG" >> $GITHUB_OUTPUT
-          touch release.txt
+          : > release.txt
           echo -e "### ImmortalWrt 25.12 x86-64\n" >> release.txt
           echo -e "The current ImmortalWrt build is linked below. It is adviced to use the latest available release if possible.\n" >> release.txt
           echo "| Meta | Detail |" >> release.txt
@@ -275,20 +271,25 @@ jobs:
           echo -e '```\n' >> release.txt
           echo -e '### ImmortalWrt Downloads Archive\n' >> release.txt
           echo -e "- [**downloads.immortalwrt.org**](https://downloads.immortalwrt.org/)" >> release.txt
-          echo "status=success" >> $GITHUB_OUTPUT
+          cat >> release.txt <<'NOTES'
 
-      - name: Upload ImmortWrt as release assets
-        uses: softprops/action-gh-release@v3
-        if: steps.tag.outputs.status == 'success' && !cancelled()
+          ### Installer ISO
+
+          Boot `custom-installer-x86_64.iso` and run `ddd` in the Debian Live console to choose the installation disk. The installer overwrites the selected disk.
+          NOTES
+
+      - name: 保存发布说明
+        if: steps.source.outputs.current == 'true'
+        uses: actions/upload-artifact@v6
         with:
-          target_commitish: ${{ github.sha }}
-          tag_name: ${{ steps.tag.outputs.RELEASE_TAG }}
-          body_path: release.txt
-          files: |
-            ${{ github.workspace }}/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
-            ${{ github.workspace }}/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
+          name: release-notes
+          path: release.txt
+          overwrite: true
+          if-no-files-found: error
 
   build_installer_iso:
+    permissions:
+      contents: read
     runs-on: ubuntu-22.04
     needs: build
     if: needs.build.outputs.release_tag != ''
@@ -324,17 +325,72 @@ jobs:
           test "$(dd if="$iso" bs=1 skip=32769 count=5 status=none)" = CD001
           sha256sum "$iso" > "$iso.sha256"
 
-      - name: Upload the installer ISO to the firmware release
-        uses: softprops/action-gh-release@v3
+      - name: 保存 ISO 和校验文件
+        uses: actions/upload-artifact@v6
         with:
-          tag_name: ${{ needs.build.outputs.release_tag }}
-          append_body: true
-          fail_on_unmatched_files: true
-          body: |
-
-            ### Installer ISO
-
-            Boot `custom-installer-x86_64.iso` and run `ddd` in the Debian Live console to choose the installation disk. The installer overwrites the selected disk.
-          files: |
+          name: installer-iso
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+          path: |
             Tmp/img-installer/output/custom-installer-x86_64.iso
             Tmp/img-installer/output/custom-installer-x86_64.iso.sha256
+
+  publish:
+    needs: [build, build_installer_iso]
+    runs-on: ubuntu-22.04
+    env: *router_env
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: 下载固件
+        uses: actions/download-artifact@v7
+        with:
+          name: firmware-img
+          path: dist
+
+      - name: 下载 ISO
+        uses: actions/download-artifact@v7
+        with:
+          name: installer-iso
+          path: dist
+
+      - name: 下载发布说明
+        uses: actions/download-artifact@v7
+        with:
+          name: release-notes
+          path: notes
+
+      - name: 验证两个镜像并复查构建输入
+        id: source
+        run: |
+          (cd dist && sha256sum --strict --check immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256 custom-installer-x86_64.iso.sha256)
+          bash shell/check-release-inputs.sh
+
+      - name: 将全部四个附件上传至同一草稿
+        id: draft
+        if: steps.source.outputs.current == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          target_commitish: ${{ github.sha }}
+          tag_name: ${{ needs.build.outputs.release_tag }}
+          body_path: notes/release.txt
+          files: |
+            dist/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
+            dist/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
+            dist/custom-installer-x86_64.iso
+            dist/custom-installer-x86_64.iso.sha256
+
+      - name: 核对草稿附件后发布
+        if: steps.source.outputs.current == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$endpoint" | python3 tools/verify_release.py
+          gh api --method PATCH "$endpoint" -F draft=false --jq .html_url
