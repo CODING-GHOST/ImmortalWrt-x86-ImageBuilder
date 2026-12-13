@@ -10,6 +10,24 @@
 
 GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，输出 EFI 磁盘镜像、安装器 ISO 及各自的 SHA-256。默认根分区为 2048 MB，Docker 管理插件可以在手动触发时开启。[官方 ImageBuilder、内核与板型文件](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)
 
+## PassWall 2 首次安装分流
+
+25.12 构建在 APK 安装后通过 [默认规则脚本](../shell/passwall2-defaults.sh) 更新插件的 `0_default_config` 模板。首次安装沿用插件的关闭状态。导入自己的节点后，在「基本设置 → 主要」选择预置分流节点 `rulenode`，把其中的默认出口从示例节点改为实际代理节点，再启用服务。自己新建的分流节点需要单独指定各组出口。
+
+| 按优先级从上到下排列 | 预置分流节点的出口 |
+| --- | --- |
+| Direct、Proxy | 自定义直连、自定义默认代理。初始只匹配 `domain:localhost`、`full:proxy.invalid`，防止空规则匹配所有流量 |
+| DirectGame、ProxyGame | 国内游戏直连，其余命中游戏分类的使用默认出口 |
+| OpenAI、Google、GitHub、Telegram、Netflix | 默认出口 |
+| Microsoft | 默认关闭，可手动选择出口 |
+| GFW、China | GFW 使用默认出口，China 按 `geosite:cn`、`geoip:cn` 直连 |
+| QUIC、UDP | 默认关闭，分别匹配 UDP 443 和所有 UDP |
+| Iran、Russia_Block、Russia | 保留上游定义，默认关闭 |
+
+在「规则管理 → Direct → 域名」每行写一条，例如 `domain:example.org` 匹配根域名及子域名，`full:api.example.org` 仅匹配指定主机。不要填协议、端口或路径。清空所有匹配条件前先关闭对应规则。保留配置升级时，已有 `/etc/config/passwall2` 不自动合并这些规则，避免修改原有优先级、节点和策略。
+
+构建时将 Loyalsoldier 的 GeoSite、GeoIP 放入 `/usr/share/v2ray/`，与 OpenClash 共用本次下载结果。使用目标系统的 geoview 逐项转换预置分类，缺失分类或转换失败会中止构建。首次启动无需联网下载规则库。
+
 ## 发布说明中的分区表
 
 每次打包时，[镜像校验工具](../tools/check_image.py) 从本次发布的 EFI 镜像读取 GPT 和 FAT 分配表。通过校验后，Actions 运行摘要和 GitHub Release 会显示相同的分区表，列出各分区的起止扇区、扇区数、容量和 EFI 剩余空间。表中不包含目标设备已有的 NAS 分区。更改 EFI 或根分区大小后无需手动修改发布说明。

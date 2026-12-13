@@ -192,6 +192,23 @@ if [[ "$IS_2410" -eq 0 && " $PACKAGES " == *" luci-app-openclash "* ]]; then
     rm -f /tmp/openclash-meta.tar.gz
 fi
 
+# 复用 OpenClash 本轮下载的 Loyalsoldier 数据，未选 OpenClash 时单独下载。
+if [[ "$IS_2410" -eq 0 && " $PACKAGES " == *" luci-app-passwall2 "* ]]; then
+    if [[ " $PACKAGES " == *" luci-app-openclash "* ]]; then
+        export PASSWALL2_GEO="$PWD/files/etc/openclash"
+    else
+        export PASSWALL2_GEO="$PWD/tmp/passwall2-geo"
+        geo_url=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download
+        mkdir -p "$PASSWALL2_GEO" &&
+            http_fetch_to_file "$geo_url/geoip.dat" "$PASSWALL2_GEO/GeoIP.dat" &&
+            http_fetch_to_file "$geo_url/geosite.dat" "$PASSWALL2_GEO/GeoSite.dat" || exit 1
+    fi
+    export PASSWALL2_CHECKED="$PWD/tmp/passwall2-checked"
+    mkdir -p "$PWD/tmp" || exit 1
+    rm -f "$PASSWALL2_CHECKED" || exit 1
+    export MAKEFILES="${MAKEFILES:-} $PWD/shell/passwall2.mk"
+fi
+
 # 若构建 ssr-plus 则补充 mihomo 内核
 if echo "$PACKAGES" | grep -q "luci-app-ssr-plus"; then
     echo "已选择 luci-app-ssr-plus，正在下载 mihomo 内核..."
@@ -230,6 +247,10 @@ if ! make image CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" PROFILE="generic" PACKA
     exit 1
 fi
 
+if [[ -n "${PASSWALL2_CHECKED:-}" && ! -f "$PASSWALL2_CHECKED" ]]; then
+    echo 'PassWall 2 默认规则检查未执行' >&2
+    exit 1
+fi
 if [[ -n "${hp_tmp:-}" && ! -f "$hp_tmp/checked" ]]; then
     echo 'HomeProxy 构建检查未执行，请核对 ImageBuilder 的 prepare_rootfs 目标' >&2
     exit 1
