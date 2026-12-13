@@ -17,6 +17,36 @@ def patch(source):
     js = source.decode()
     dialog = (ROOT/'tools/partition-dialog.js').read_text()
     for old, new in [
+        ('handleSysupgrade(storage_size, has_rootfs_data, ev) {',
+         'handleSysupgrade(storage_size, has_rootfs_data, ev, githubDigest) {'),
+        ("return ui.uploadFile('/tmp/firmware.bin', ev.target.firstChild)",
+         """let staged = false;
+        return (githubDigest ? prepareGithubImage(githubDigest).then(result => {
+            staged = true;
+            return result;
+        }) : ui.uploadFile('/tmp/firmware.bin', ev.target.firstChild))"""),
+        ('o.onclick = L.bind(this.handleSysupgrade, this, storage_size, has_rootfs_data);',
+         """o.onclick = ev => this.handleSysupgrade(storage_size, has_rootfs_data, ev);
+            const match = window.location.hash.match(/^#github-([a-f0-9]{64})$/);
+            if (match) {
+                o = ss.option(form.Button, 'github_image', 'GitHub Release');
+                o.inputstyle = 'action important';
+                o.inputtitle = '检查已校验的 GitHub 镜像';
+                o.onclick = ev => this.handleSysupgrade(storage_size, has_rootfs_data, ev, match[1]);
+            }"""),
+        ("ui.showModal(_('Flash image?'), body);\n\t\t\t}, this, ev.target))\n\t\t\t.catch(function(e) { ui.addNotification(null, E('p', e.message)) })",
+         """ui.showModal(_('Flash image?'), body);
+            }, this, ev.target))
+            .catch(async function(e) {
+                if (staged) {
+                    await partitionCancel().catch(() => {});
+                    await fs.remove('/tmp/firmware.bin').catch(() => {});
+                }
+                ui.hideModal();
+                ui.addNotification(null, E('p', {}, [document.createTextNode(e.message)]));
+            })"""),
+        ("btn.firstChild.data = _('Flash image...');",
+         "btn.firstChild.data = githubDigest ? '检查已校验的 GitHub 镜像' : _('Flash image...');"),
         ('const isReadonlyView', dialog + '\nconst isReadonlyView'),
         ("return callSystemValidateFirmwareImage('/tmp/firmware.bin')",
          "return guardPartitions().then(() => callSystemValidateFirmwareImage('/tmp/firmware.bin'))"),

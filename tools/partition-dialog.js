@@ -55,3 +55,14 @@ async function guardPartitions() {
         ]);
     });
 }
+
+// A fragment selects the staged image. Only an explicit button click consumes it.
+const githubPrepare = rpc.declare({ object: 'github.sysupgrade', method: 'prepare', params: ['sha256'] });
+async function prepareGithubImage(digest) {
+    if (!/^[a-f0-9]{64}$/.test(digest))
+        throw new Error('镜像摘要无效。');
+    const result = await githubPrepare(digest);
+    if (result.sha256sum !== digest || !Number.isInteger(result.size) || result.size <= 0)
+        throw new Error(result.error || '无法读取校验结果，请返回检查更新页面。');
+    return result;
+}

@@ -44,7 +44,7 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env: &router_env
-      LUCI_CCC_REF: f9aee9443099b3b367168e6a893bf0bd5b26ed1a
+      LUCI_CCC_REF: fd7b7023d0ebe030b40f5c8fc55525e53eb7fc57
       ROUTER_APK_SDK_IMAGE: immortalwrt/sdk:x86-64-openwrt-25.12.2@sha256:832638cc9b894f155c62abbca029e85b1ae1027575b4e308864897a935c17e87
       ROUTER_APK_MANIFEST: shell/apk/x86_64/25.12.2/router-apks.sha256
       ROUTER_APK_CACHE_PATHS: |-
@@ -190,14 +190,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Restore standalone partition manager APK
+      - name: Restore LuCI plugin APKs
         uses: actions/cache@v5
         id: partition-apk
         with:
           path: shell/apk/partition-manager
           key: partition-apk-v1-${{ runner.arch }}-${{ env.LUCI_CCC_REF }}-${{ env.ROUTER_APK_SDK_IMAGE }}
 
-      - name: Checkout public LuCI partition manager
+      - name: Checkout public LuCI plugins
         if: steps.partition-apk.outputs.cache-hit != 'true'
         uses: actions/checkout@v6
         with:
@@ -206,18 +206,21 @@ jobs:
           path: tmp/luci-ccc
           persist-credentials: false
 
-      - name: Build partition manager APK for this SDK
+      - name: Build both LuCI plugins for this SDK
         if: steps.partition-apk.outputs.cache-hit != 'true'
         run: |
           test "$(git -C tmp/luci-ccc rev-parse HEAD)" = "$LUCI_CCC_REF"
           grep -Fqx "sdk=$ROUTER_APK_SDK_IMAGE" tmp/luci-ccc/build-apk.sh
           bash tmp/luci-ccc/build-apk.sh shell/apk/partition-manager
-          (cd shell/apk/partition-manager && sha256sum luci-app-partition-manager-*.apk > SHA256SUMS)
+          (cd shell/apk/partition-manager && sha256sum luci-app-*.apk > SHA256SUMS)
 
       - name: Build protected EFI upgrade helper and LuCI dialog
         run: |
           sh -n files/lib/upgrade/platform.sh
           node tests/partition-dialog.cjs
+          RELEASE_TAG="$(date -u +%Y.%m.%d-%H%M)-$GITHUB_RUN_ID"
+          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
+          printf '{"repository":"%s","tag":"%s","asset":"immortalwrt-x86-64-generic-ext4-combined-efi.img.gz","guard":1}\n' "$GITHUB_REPOSITORY" "$RELEASE_TAG" > files/www/router-release.json
           python3 tools/build_guard.py
           node --check files/www/luci-static/resources/view/system/flash.js
           file files/usr/sbin/router-gpt | grep 'statically linked'
@@ -272,7 +275,6 @@ jobs:
           SHA_TMP=$(cut -d' ' -f1 immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256)
           FILE_SIZE=$(du -b "${{ github.workspace }}/bin/targets/x86/64/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz" | awk '{print $1}')
           FILE_SIZE_MB=$(awk -v size="$FILE_SIZE" 'BEGIN { printf "%.2f", size / (1024 * 1024) }')
-          RELEASE_TAG="$(date -u +%Y.%m.%d-%H%M)-$GITHUB_RUN_ID"
           CURRENT_DATE=$(TZ='Asia/Shanghai' date "+%a, %b %-e, %Y %H:%M:%S JST")
           echo "RELEASE_TAG=$RELEASE_TAG" >> $GITHUB_OUTPUT
           : > release.txt
@@ -290,7 +292,7 @@ jobs:
           echo -e "| Architecture | x86-64 |" >> release.txt
           echo -e "| FS | ext4 |" >> release.txt
           echo -e "| FI | EFI |" >> release.txt
-          echo "| Partition Manager | [${LUCI_CCC_REF:0:7}](https://github.com/CODING-GHOST/luci-ccc/tree/$LUCI_CCC_REF) |" >> release.txt
+          echo "| Partition Manager / GitHub Sysupgrade | [${LUCI_CCC_REF:0:7}](https://github.com/CODING-GHOST/luci-ccc/tree/$LUCI_CCC_REF) |" >> release.txt
           echo "| EFI / ROOTFS | ${efi_mib} MiB / ${profile##*,} MiB |" >> release.txt
           echo -e "| Size | "$FILE_SIZE_MB" MB |" >> release.txt
           echo '| LAN IP | `10.10.10.10/24` |' >> release.txt

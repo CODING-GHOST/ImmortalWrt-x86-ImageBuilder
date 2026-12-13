@@ -113,7 +113,7 @@ else
     PACKAGES="$PACKAGES luci-i18n-package-manager-zh-cn luci-i18n-ttyd-zh-cn luci-i18n-filemanager-zh-cn"
     PACKAGES="$PACKAGES openssh-server openssh-sftp-server openssh-client openssh-sftp-client"
     PACKAGES="$PACKAGES luci-app-store luci-app-quickstart luci-i18n-quickstart-zh-cn quickstart"
-    PACKAGES="$PACKAGES luci-app-unishare unishare webdav2 luci-app-partition-manager"
+    PACKAGES="$PACKAGES luci-app-unishare unishare webdav2 luci-app-partition-manager luci-app-github-sysupgrade"
     disabled_services="dropbear turboacc"
 fi
 

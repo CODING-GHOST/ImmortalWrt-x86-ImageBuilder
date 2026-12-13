@@ -51,3 +51,4 @@ router-backup*.tar.gz
 /files/usr/sbin/router-gpt
 /files/www/luci-static/resources/view/system/flash.js
 /shell/apk/partition-manager/
+/files/www/router-release.json

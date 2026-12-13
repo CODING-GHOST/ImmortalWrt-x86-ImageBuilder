@@ -6,10 +6,13 @@ mkdir -p packages
 
 # Independent of the six archived SDK packages.
 pm_dir=shell/apk/partition-manager
-pm_apks=("$pm_dir"/luci-app-partition-manager-*.apk)
-[[ ${#pm_apks[@]} -eq 1 && -s "${pm_apks[0]}" ]] || { echo "缺少唯一的分区管理 APK" >&2; exit 1; }
 (cd "$pm_dir" && sha256sum -c --strict SHA256SUMS)
-cp -- "${pm_apks[0]}" packages/
+for plugin in luci-app-partition-manager luci-app-github-sysupgrade; do
+    plugins=("$pm_dir"/"$plugin"-*.apk)
+    [[ ${#plugins[@]} -eq 1 && -s "${plugins[0]}" ]] || { echo "缺少唯一的 $plugin APK" >&2; exit 1; }
+    grep -Fqx "$(cd "$pm_dir" && sha256sum "${plugins[0]##*/}")" "$pm_dir/SHA256SUMS"
+    cp -- "${plugins[0]}" packages/
+done
 
 # VUM 原版 APK 独立于 SDK 缓存，校验通过后才导入。
 vum_apk="$apk_dir/vum/luci-app-uninstall-1.2.7-r1.apk"

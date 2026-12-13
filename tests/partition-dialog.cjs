@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const source = require('node:fs').readFileSync('tools/partition-dialog.js','utf8');
 let plan, fields, calls = 0, modal;
 const methods = {
+    prepare: async digest => ({size: 123, sha256sum: digest === 'a'.repeat(64) ? digest : ''}),
     cancel: async () => ({}),
     inspect: async () => plan,
     authorize: async (key, confirm, password) => {
@@ -24,6 +25,9 @@ const ctx = vm.createContext({
 });
 vm.runInContext(source,ctx);
 async function run() {
+    await assert.rejects(ctx.prepareGithubImage('bad'));
+    await assert.rejects(ctx.prepareGithubImage('b'.repeat(64)));
+    assert.equal((await ctx.prepareGithubImage('a'.repeat(64))).size, 123);
     plan = {loss:0};
     await ctx.guardPartitions();
     assert.equal(modal,undefined);

@@ -68,7 +68,7 @@ Actions 可填 EFI 32–1024 MiB、根分区 512–32768 MiB。实际最小容�
 
 先按原布局安装过渡固件。确认独立备份后，在 **系统 → 分区管理** 查看 p3 挂载点，输入下一版 EFI、根分区及剩余预留空间。例如 `128 / 4096 / 4096`，最后一项数据分区大小填 0。核对预览与本机布局，确认风险并输入本机 root 密码。后台任务独立运行，成功后重启。等待 `ubus call partition.manager status` 显示 `done`，确认原数据、文件摘要和服务均正常后再上传新固件。
 
-仅支持符合[插件说明](https://github.com/CODING-GHOST/luci-ccc/tree/f9aee9443099b3b367168e6a893bf0bd5b26ed1a/luci-app-partition-manager)的普通 ext4 数据分区。出现 blocked 或断电时停止操作并检查日志。插件使用 tmpfs 暂存工具，不切换系统根目录。不要在任务期间升级或重启。
+仅支持符合[插件说明](https://github.com/CODING-GHOST/luci-ccc/tree/fd7b7023d0ebe030b40f5c8fc55525e53eb7fc57/luci-app-partition-manager)的普通 ext4 数据分区。出现 blocked 或断电时停止操作并检查日志。插件使用 tmpfs 暂存工具，不切换系统根目录。不要在任务期间升级或重启。
 
 ### 无法使用插件时手动调整数据分区
 
