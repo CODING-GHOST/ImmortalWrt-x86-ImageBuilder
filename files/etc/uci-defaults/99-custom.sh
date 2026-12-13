@@ -55,11 +55,6 @@ fi
 uci set network.lan.proto=static && uci set network.lan.ipaddr=10.10.10.10 &&
     uci set network.lan.netmask=255.255.255.0 && uci commit network || exit 1
 
-# 如果将来启用 Dropbear，继续把它限制在 LAN。
-if uci -q get 'dropbear.@dropbear[0]' >/dev/null; then
-    uci set 'dropbear.@dropbear[0].Interface=lan' && uci commit dropbear || exit 1
-fi
-
 # 若安装了 dockerd 则设置 docker 的防火墙规则
 if command -v dockerd >/dev/null 2>&1; then
     echo "检测到 Docker，正在配置防火墙规则..." >>$LOGFILE

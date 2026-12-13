@@ -10,9 +10,12 @@ check() {
 check LAN sh -c 'ip -4 addr show dev br-lan | grep -Fq "10.10.10.10/"'
 check PPPoE sh -c 'ifstatus wan | jsonfilter -e "@.up" | grep -qx true && [ "$(uci -q get network.wan.proto)" = pppoe ]'
 check DHCP pidof dnsmasq
-check 'OpenSSH 配置' /usr/sbin/sshd -t
-check 'OpenSSH 仅公钥' sh -c 'sshd -T | grep -qx "passwordauthentication no" && test -s /root/.ssh/authorized_keys'
-check 'SSH 22222' sh -c 'netstat -lnt | grep -q "10\.10\.10\.10:22222 "'
+check 'Dropbear 自启' /etc/init.d/dropbear enabled
+check 'OpenSSH 服务关闭' sh -c '! /etc/init.d/sshd enabled && ! pidof sshd'
+check 'Dropbear 仅公钥' sh -c 'test -s /etc/dropbear/authorized_keys &&
+    [ "$(uci -q get dropbear.@dropbear[0].PasswordAuth)" = off ] &&
+    [ "$(uci -q get dropbear.@dropbear[0].RootPasswordAuth)" = off ]'
+check 'Dropbear 22222' sh -c 'netstat -lntp | grep -q ":22222 .*[/]dropbear"'
 check AdGuardHome pidof AdGuardHome
 check 'AdGuardHome 5300' sh -c 'netstat -lnu | grep -q ":5300 "'
 check 'DNS 解析' nslookup downloads.immortalwrt.org 127.0.0.1

@@ -83,7 +83,8 @@ def check(path, root_mib=2048, efi_mib=32, require_guard=False, partition_report
         require(image.read(1082)[1080:1082] == b'\x53\xef', '缺少 ext 文件系统')
         # 本项目是未压缩的 ext4。排除尺寸相同但没有迁移逻辑的旧镜像。
         needed = {b'/etc/router-root-entry', b'adguardhome.config.config_file=',
-                  b'router-preserve', b'router-healthcheck.sh', b'PermitRootLogin prohibit-password'}
+                  b'router-preserve', b'router-healthcheck.sh', b'/etc/dropbear/authorized_keys',
+                  b'/etc/init.d/dropbear enable', b'/etc/init.d/sshd disable', b'.PasswordAuth=off'}
         if require_guard:
             needed.update({b'router-gpt:', b'guardPartitions', b'/tmp/router-loss.grant',
                            b'router_disk()', b'router.upgrade', b'partition.manager',

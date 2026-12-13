@@ -34,7 +34,7 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 - 默认主机名为 `CCC-IMWrt`。保留设置升级时会沿用已自定义的主机名。
 - 默认主题为 KuCat，预置旧路由器使用的深色模式、绿色配色、字号和壁纸。默认设置随 KuCat 设置 APK 安装，可在「系统 → KuCat 设置」调整。[默认主题配置](../shell/kucat-default.config)
-- LuCI 地址为 `http://10.10.10.10/`，LAN 网段为 `10.10.10.0/24`。OpenSSH 仅监听 LAN 地址的 TCP `22222`，可用 `ssh -p 22222 root@10.10.10.10` 登录。新装时 LuCI 的 `root` 密码留空。在 LuCI 设置密码后即可用同一个密码登录 SSH，OpenSSH 拒绝空密码登录。
+- LuCI 地址为 `http://10.10.10.10/`，LAN 网段为 `10.10.10.0/24`。新装后在 LuCI 设置 root 密码，并通过 **系统 → 管理权 → SSH 密钥** 添加公钥。Dropbear 默认监听所有接口的 TCP 22222，仅接受公钥，可用 `ssh -p 22222 root@10.10.10.10` 登录。公网可达性取决于防火墙规则。
 - 多网口按 Linux 接口索引（`ifindex`）从小到大排序。第一个有线接口作为 WAN，其余有线接口加入 `br-lan`。通常第一个是 `eth0`，实际插口编号以设备枚举为准。
 - 单网口时，`eth0.10`（802.1Q VLAN 10）作为 WAN，`eth0` 的无标签流量进入 LAN。连接管理型交换机时，将路由器所接端口的 VLAN 10 配为 tagged，LAN 配为 untagged。
 - WAN 和 WAN6 分别使用 DHCP 和 DHCPv6。防火墙的 WAN 区域默认拒绝发往路由器本机的入站连接，并保留用于 DHCP 和必要 ICMP 的规则。[OpenWrt 网络配置参考](https://openwrt.org/docs/guide-user/network/network_configuration)
@@ -43,7 +43,7 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 [按 LuCI 界面和其他 APK 分类的清单](APK-Packages.md)
 
-[包清单](../shell/router-x86-25.12.2.packages) 包含旧路由器 25.12.2 ISO 迁移的 358 项，以及 KuCat 设置、中文包和高级卸载。[构建脚本](../x86-64/build.sh) 同时加入原方案的基础组件、iStore、QuickStart 和 Unishare，再加入 OpenSSH 服务端及客户端组件。默认禁用 Dropbear 和 Turbo ACC 的开机服务。可在 [可选包脚本](../shell/apk-custom-packages.sh) 继续追加软件包。[BuildImmoWrt 原始清单、盘点与版本](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/Doc/Router-Packages.md)
+[包清单](../shell/router-x86-25.12.2.packages) 包含旧路由器 25.12.2 ISO 迁移的 358 项，以及 KuCat 设置、中文包和高级卸载。[构建脚本](../x86-64/build.sh) 同时加入原方案的基础组件、iStore、QuickStart 和 Unishare，再加入 OpenSSH 服务端及客户端组件。默认启用 Dropbear，禁用 OpenSSH 服务端（sshd）和 Turbo ACC 的开机服务。可在 [可选包脚本](../shell/apk-custom-packages.sh) 继续追加软件包。[BuildImmoWrt 原始清单、盘点与版本](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/Doc/Router-Packages.md)
 
 | 来源 | 在本镜像中的用途 |
 | --- | --- |

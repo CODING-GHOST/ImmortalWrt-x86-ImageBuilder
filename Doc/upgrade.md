@@ -22,7 +22,7 @@ python3 tools/prepare.py ~/Downloads/immortalwrt-x86-64-generic-ext4-combined-ef
 | 项目 | 恢复行为 |
 | --- | --- |
 | 网络 | 保留 network、firewall、dhcp、fstab 及常规 UCI 配置。标记文件 /etc/router-preserve 中保存原 eth3 的 MAC。检测到标记后跳过自定义网桥、拨号、WAN 防火墙和 DNS 初始化。全新安装仍使用原默认值。原 WAN 入站策略也会保留，升级前请复核公网暴露范围。 |
-| SSH | 将 Dropbear 和已有 OpenSSH 的授权公钥写入 /root/.ssh/authorized_keys。OpenSSH 在 LAN 地址 10.10.10.10 的 22222 端口仅接受密钥，关闭密码和键盘交互。保留 root 密码记录用于本地管理，保留新系统服务账号。服务端主机密钥重新生成，公网直接 SSH 访问不保证延续。 |
+| SSH | 新迁移包只保留 LuCI 的 `/etc/dropbear/authorized_keys`。旧包若没有该文件，首次启动会从 `/root/.ssh/authorized_keys` 导入。升级前请验证 Dropbear 公钥可用。Dropbear 使用 22222，仅接受公钥，保留已有接口限制。sshd 禁用。专用迁移包不含主机私钥，请重新核对主机指纹。 |
 | AdGuardHome | **只复制 /etc/AdGuardHome.yaml**。首次启动将其迁到 /etc/adguardhome/adguardhome.yaml，调整属主并启用新版 adguardhome 服务。两个旧 UCI 文件、旧二进制、日志、统计、会话、过滤规则文件和缓存均不备份。YAML 内嵌规则和订阅地址保留，外部本地文件需另行提供，订阅内容需重新下载。 |
 | 其他 | 以 sysupgrade -l 中 /etc 和 /usr/share/bandix 的普通文件为基础，排除旧系统账号库、旧 SSH 和 opkg 目录、部分系统文件、OpenClash 内核、规则提供文件和地理数据库等。未迁移的自定义规则要另存。软件包与服务启动状态以新固件为准。 |
 
@@ -30,7 +30,7 @@ python3 tools/prepare.py ~/Downloads/immortalwrt-x86-64-generic-ext4-combined-ef
 
 所有检查通过后，工具才会显示本次专用的 `sysupgrade -f` 命令。确认 NAS 独立备份、VM 演练、主机控制台均已就绪后，才在旧机上执行那一条命令。两份临时文件在重启后会消失。若看到分区布局变化、整盘写入、校验错误或空间不足，立即停止。不要使用 `-F`、`-p` 或 `-n`。
 
-系统启动时先恢复归档，再运行首次启动脚本，无需重启后联网导入配置。首次登录前从本地控制台用 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` 核对新主机指纹。确认身份后再更新 Mac 上对应的旧记录。使用 `ssh -p 22222 root@10.10.10.10` 登录。
+系统启动时先恢复归档，再运行首次启动脚本，无需重启后联网导入配置。首次登录前从本地控制台用 `dropbearkey -y -f /etc/dropbear/dropbear_ed25519_host_key` 核对新主机指纹。确认身份后再更新 Mac 上对应的旧记录。使用 `ssh -p 22222 root@10.10.10.10` 登录。
 
 - 启动约 90 秒后查看 `logread -e router-upgrade`，或运行 `/usr/bin/router-healthcheck.sh`。本机 DNS 指向 5300 且服务已启用、UDP 端口未监听时，启动检查会重启一次 AdGuardHome。不会自动转发到公共 DNS。
 - 核对 eth0 拨号、br-lan 实际端口与 dheth0、IPv6、7 条静态租约、VPN、端口转发和 DNS。核对 AdGuardHome 的 5300 端口、管理页面、过滤器重载和客户端解析结果。
@@ -39,8 +39,8 @@ python3 tools/prepare.py ~/Downloads/immortalwrt-x86-64-generic-ext4-combined-ef
 ## 无法登录时
 
 1. 先把电脑直连原 LAN 端口，设置一个未占用的 10.10.10.x/24 地址，通过 10.10.10.10 直连，不依赖 DHCP、WAN 或 DNS。
-2. 如果仍无法访问，在物理控制台运行 `/usr/bin/router-rescue.sh`。按提示确认原 eth3 的物理端口，电脑直连并设为 192.168.99.2/24。输入 YES 后临时从网桥拆出该口。执行 `ssh -p 22222 root@192.168.99.1`。只开放指定客户端的密钥 SSH。若 LuCI 正常运行，可用 SSH 本地端口转发访问。控制台按 Ctrl+C 结束，恢复网桥；救援期间避免重新加载网络或防火墙。
-3. 救援模式依赖系统已启动、迁移标记和公钥存在、fw4 运行及 OpenSSH 主机密钥可用。若缺失，直接从本地控制台检查 `ip link`、`uci get network.lan.ipaddr`、`sshd -t` 和启动日志。系统无法启动时用独立介质恢复，不要格式化 NAS 分区。
+2. 如果仍无法访问，在物理控制台运行 `/usr/bin/router-rescue.sh`。按提示确认原 eth3 的物理端口，电脑直连并设为 192.168.99.2/24。输入 YES 后临时从网桥拆出该口。为避开常规 SSH 端口，临时使用 `ssh -p 22223 root@192.168.99.1`。只开放指定客户端的密钥 SSH。若 LuCI 正常运行，可用 SSH 本地端口转发访问。控制台按 Ctrl+C 结束，恢复网桥；救援期间避免重新加载网络或防火墙。
+3. 救援模式依赖系统已启动、迁移标记和公钥存在、fw4 运行及 Dropbear 主机密钥可用。若缺失，直接从本地控制台检查 `ip link`、`uci get network.lan.ipaddr`、`/etc/init.d/dropbear status` 和启动日志。系统无法启动时用独立介质恢复，不要格式化 NAS 分区。
 
 ## 测试范围
 

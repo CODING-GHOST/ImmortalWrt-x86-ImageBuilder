@@ -56,7 +56,8 @@
 | [shell/cloudflared.sh](shell/cloudflared.sh) | Cloudflared 最新版静态二进制重打包独立模块 |
 | [shell/ddns-go.sh](shell/ddns-go.sh) | DDNS-GO 最新版静态二进制重打包独立模块 |
 | [shell/tailscale.sh](shell/tailscale.sh) | Tailscale 最新版静态二进制重打包独立模块（替代 feed 旧版） |
-| [files/etc/uci-defaults/99-custom.sh](files/etc/uci-defaults/99-custom.sh) | 固件首次启动默认网络、防火墙、SSH 与 Docker 区域初始化脚本 |
+| [files/etc/uci-defaults/99-custom.sh](files/etc/uci-defaults/99-custom.sh) | 固件首次启动默认网络、防火墙与 Docker 区域初始化脚本 |
+| [files/etc/uci-defaults/99-ssh.sh](files/etc/uci-defaults/99-ssh.sh) | 启用 Dropbear，关闭 sshd，配置公钥登录 |
 | [files/etc/uci-defaults/99-zz-dnsmasq.sh](files/etc/uci-defaults/99-zz-dnsmasq.sh) | 在 `99-default-settings` 之后执行，仅当 UCI 配置了 `logfacility` 时移除冲突的 `log-facility=/dev/null` |
 | [files/usr/bin/dnsmasq-log-rotate.sh](files/usr/bin/dnsmasq-log-rotate.sh) | 预置到 `/usr/bin/`：`dnsmasq` 日志轮转与清理脚本（30 天 / 1GB 双上限先到为准，参数可调） |
 | [files/usr/bin/netify-log-rotate.sh](files/usr/bin/netify-log-rotate.sh) | 预置到 `/usr/bin/`：Netify v5 流日志合并、压缩与清理脚本（30 天 / 1GB 双上限先到为准，参数可调） |
@@ -103,11 +104,12 @@
 - **[files/etc/uci-defaults/99-custom.sh](files/etc/uci-defaults/99-custom.sh)**
   - WAN 入站默认 `REJECT`，LAN 地址为 `10.10.10.10/24`。
   - 多网口时第一个有线网口做 WAN，其余做 LAN。单网口时带标签的 VLAN 10 做 WAN、无标签流量做 LAN。
-  - OpenSSH 只监听 `10.10.10.10:22222`，允许 root 使用密码或公钥登录。新装时 LuCI 的 root 密码留空，设置密码后即可通过 SSH 使用同一个密码。默认主题为 KuCat，采用旧软路由的深色配色和壁纸。
+  - 默认主题为 KuCat，采用旧软路由的深色配色和壁纸。
   - 若固件包含 Docker（检测到 `dockerd`），自动创建 `docker` 防火墙区域（`172.16.0.0/12`）与 `docker <-> lan / wan` 转发规则；
   - 更新 `/etc/openwrt_release` 中的 `DISTRIB_DESCRIPTION`。
 - **[files/etc/uci-defaults/99-ssh.sh](files/etc/uci-defaults/99-ssh.sh)**
-  - 保留 `/root/.ssh/authorized_keys` 中已配置的公钥，并修正 `/root/.ssh`（`700`）与 `authorized_keys`（`600`）权限；`openssh-server` 自带 `/lib/upgrade/keep.d/openssh-server`，已覆盖 `/etc/ssh/sshd_config.d/` 与 `/root/.ssh/authorized_keys`，无需再重复写入 `/etc/sysupgrade.conf`。
+  - 默认启用 Dropbear，关闭 OpenSSH 服务及其自启，保留 OpenSSH 软件包和 SFTP。SSH 使用 `22222/tcp`，仅接受公钥。全新安装请先在 LuCI 设置 root 密码，再到 **系统 → 管理权 → SSH 密钥** 添加公钥，用 `ssh -p 22222 root@10.10.10.10` 登录。
+  - Dropbear 使用 LuCI 管理的 `/etc/dropbear/authorized_keys`。默认监听所有接口，保留配置升级时沿用已有接口限制。新装不额外放行 WAN，旧防火墙若已允许公网访问 22222，升级前请核对访问范围。
 - **[files/etc/uci-defaults/99-zz-dnsmasq.sh](files/etc/uci-defaults/99-zz-dnsmasq.sh)**
   - **解决痛点**：ImmortalWrt `default-settings-chn` 自带的 `99-default-settings`（按字典序 `99-d`）每次刷机都会向 `/etc/dnsmasq.conf` 无条件追加 `log-facility=/dev/null`。若用户同时在 `/etc/config/dhcp` 中设置了 `option logfacility`（例如用于对接 `syslog-ng` 或写日志文件），会导致 `dnsmasq` 报 `illegal repeated keyword` 启动失败并影响全网 DNS/DHCP。
   - **处理机制**：该脚本排在 `99-default-settings` 之后（`99-z`）运行，且遵循非破坏原则：**仅当检测到 UCI `/etc/config/dhcp` 已配置非空 `logfacility` 时**，才精准删除 `/etc/dnsmasq.conf` 中的 `log-facility=/dev/null` 行，未配置日志时保留系统原有静音行为。

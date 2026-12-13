@@ -2,7 +2,7 @@
 # 仅限本机控制台，按迁移前的物理 MAC 临时隔离原 eth3。
 set -eu
 [ -t 0 ] && [ -z "${SSH_CONNECTION:-}" ] || { echo "请在本地控制台操作"; exit 1; }
-[ -s /root/.ssh/authorized_keys ] || { echo "没有可用公钥"; exit 1; }
+[ -s /etc/dropbear/authorized_keys ] || { echo "没有可用公钥"; exit 1; }
 mac=$(cat /etc/router-preserve)
 nic=
 for f in /sys/class/net/eth*/address; do
@@ -28,30 +28,21 @@ cleanup() {
         while read -r handle; do nft delete rule inet fw4 "$chain" handle "$handle"; done
     done
     [ -z "$master" ] || ip link set "$nic" master br-lan
-    rm -f "$conf"
+    rm -f "$conf" "$conf.pid"
 }
 trap cleanup EXIT
 trap 'exit 1' INT TERM HUP
-cat > "$conf" <<END
-Port 22222
-ListenAddress 192.168.99.1
-AuthenticationMethods publickey
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PermitRootLogin prohibit-password
-AllowUsers root@192.168.99.2
-PidFile $conf.pid
-END
-/usr/sbin/sshd -t -f "$conf"
+# 常规 Dropbear 可能已占用全部地址的 22222，救援实例只绑定直连地址。
+[ -x /usr/sbin/dropbear ] || exit 1
 ip link set "$nic" nomaster
 ip link set "$nic" up
 nft -f - <<END
 insert rule inet fw4 forward iifname "$nic" drop comment "${conf##*/}"
 insert rule inet fw4 input iifname "$nic" drop comment "${conf##*/}"
-insert rule inet fw4 input iifname "$nic" ip saddr 192.168.99.2 ip daddr 192.168.99.1 tcp dport 22222 accept comment "${conf##*/}"
+insert rule inet fw4 input iifname "$nic" ip saddr 192.168.99.2 ip daddr 192.168.99.1 tcp dport 22223 accept comment "${conf##*/}"
 END
 ip addr add 192.168.99.1/24 dev "$nic"
-echo "ssh -p 22222 root@192.168.99.1"
-/usr/sbin/sshd -D -e -f "$conf" &
+echo "ssh -p 22223 root@192.168.99.1"
+/usr/sbin/dropbear -F -E -s -g -k -l "$nic" -p 192.168.99.1:22223 -P "$conf.pid" &
 pid=$!
 wait "$pid"

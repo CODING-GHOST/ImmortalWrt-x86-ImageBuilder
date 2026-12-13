@@ -14,7 +14,7 @@ done
 stage=$(mktemp -d /tmp/router-backup.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
 dest=$stage/rootfs
-mkdir -p "$dest/etc" "$dest/root/.ssh"
+mkdir -p "$dest/etc" "$dest/etc/dropbear"
 # 沿用 sysupgrade 的配置文件清单。排除系统账号、旧包管理器、旧服务、
 # 可重新下载的 OpenClash 大文件和所有 AdGuardHome 文件，再单独加入主 YAML。
 sysupgrade -l > "$stage/list"
@@ -36,18 +36,14 @@ done < "$stage/list"
 for f in network firewall dhcp; do test -s "$dest/etc/config/$f" || fail "缺失 $f"; done
 cp /etc/AdGuardHome.yaml "$dest/etc/AdGuardHome.yaml"
 awk -F: '$1=="root" && NF==9 && $2!="" {print; found=1} END{exit !found}' /etc/shadow > "$dest/etc/router-root-entry"
-keys=$dest/root/.ssh/authorized_keys
+keys=$dest/etc/dropbear/authorized_keys
 cp /etc/dropbear/authorized_keys "$keys"
-if [ -s /root/.ssh/authorized_keys ]; then
-    printf '\n' >> "$keys"
-    cat /root/.ssh/authorized_keys >> "$keys"
-fi
 grep -Eq '^(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp(256|384|521)) ' "$keys" || fail "缺少兼容的公钥"
 chmod 600 "$keys" "$dest/etc/AdGuardHome.yaml"
 cat /sys/class/net/eth3/address > "$dest/etc/router-preserve"
 # 只归档文件，不改变新固件 /etc、/root 等系统目录的权限。
 cd "$dest"
-find etc root -type f > "$stage/files"
+find etc -type f > "$stage/files"
 tar -czf "$stage/migration.tgz" -T "$stage/files"
 tar -tzf "$stage/migration.tgz" >/dev/null
 cat "$stage/migration.tgz"

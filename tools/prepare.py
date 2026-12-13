@@ -29,9 +29,9 @@ def validate(blob):
                 require(name == 'etc/AdGuardHome.yaml', '包含额外 AdGuardHome 数据')
         for name in ['etc/config/network', 'etc/config/dhcp', 'etc/config/firewall',
                      'etc/router-preserve', 'etc/router-root-entry', 'etc/AdGuardHome.yaml',
-                     'root/.ssh/authorized_keys']:
+                     'etc/dropbear/authorized_keys']:
             require(name in files and files[name].size > 0, f'迁移包缺少 {name}')
-        keys = tar.extractfile('root/.ssh/authorized_keys').read()
+        keys = tar.extractfile('etc/dropbear/authorized_keys').read()
         subprocess.run(['ssh-keygen', '-lf', '-'], input=keys, stdout=subprocess.DEVNULL, check=True)
 
 

@@ -111,11 +111,50 @@ esac""")
 
     def run_script(self, name):
         script = (ROOT/name).read_text()
+        if Path(name).name == '99-ssh.sh':
+            for name in ['dropbear', 'sshd']:
+                service = self.d/'etc/init.d'/name
+                service.write_text('#!/bin/sh\necho "' + name + ' $*" >> calls\n')
+                service.chmod(0o755)
         # Run against a temporary filesystem only. Preserve relative tar member names.
         import re
         script = re.sub(r'(?<![\w$}#])/(etc|sys|root|tmp|usr)/', str(self.d)+r'/\1/', script)
         return subprocess.run(['sh'], input=script.encode(), cwd=self.d, env=self.env,
                               stdout=subprocess.PIPE, check=True).stdout
+
+    def assert_ssh_defaults(self):
+        calls = (self.d/'calls').read_text().splitlines()
+        for opt in ['enable=1', 'Port=22222', 'PasswordAuth=off', 'RootPasswordAuth=off']:
+            self.assertIn('set dropbear.@dropbear[0].'+opt, calls)
+        self.assertIn('commit dropbear', calls)
+        self.assertIn('dropbear enable', calls)
+        self.assertIn('sshd disable', calls)
+        self.assertFalse(any('Interface=' in c or 'firewall' in c for c in calls))
+        self.assertEqual((self.d/'etc/dropbear/authorized_keys').stat().st_mode & 0o777, 0o600)
+
+    def test_ssh_imagebuilder(self):
+        build = (ROOT/'x86-64/build.sh').read_text()
+        self.assertIn('disabled_services="sshd turboacc"', build)
+        self.assertIn('disabled_services="sshd"', build)
+        self.assertIn('dropbear openssh-server openssh-sftp-server', build)
+        self.assertNotIn('disabled_services="dropbear', build)
+        self.assertIn('DISABLED_SERVICES="$disabled_services"', build)
+
+    def test_ssh_clean_install(self):
+        self.mock('uci', 'echo "$@" >> calls\nif [ "$1" = -q ]; then exit 1; fi')
+        self.run_script('files/etc/uci-defaults/99-ssh.sh')
+        self.assertIn('set dropbear.main=dropbear', (self.d/'calls').read_text())
+        self.assertEqual((self.d/'etc/dropbear/authorized_keys').read_bytes(), b'')
+        self.assert_ssh_defaults()
+
+    def test_ssh_keep_luci_keys(self):
+        keys = self.d/'etc/dropbear/authorized_keys'
+        (self.d/'root/.ssh/authorized_keys').write_text('old-key')
+        for existing in ['luci-key', '']:
+            keys.write_text(existing)
+            self.run_script('files/etc/uci-defaults/99-ssh.sh')
+            self.assertEqual(keys.read_text(), existing)
+        self.assert_ssh_defaults()
 
     def test_migration(self):
         (self.d/'etc/router-preserve').write_text('marker')
@@ -123,10 +162,8 @@ esac""")
         self.run_script('files/etc/uci-defaults/99-custom.sh')
         self.assertFalse((self.d/'calls').exists())
         self.run_script('files/etc/uci-defaults/99-ssh.sh')
-        conf = (self.d/'etc/ssh/sshd_config.d/10-custom.conf').read_text()
-        self.assertIn('PasswordAuthentication no', conf)
-        self.assertIn('ListenAddress 10.10.10.10', conf)
-        self.assertIn('Port 22222', conf)
+        self.assertEqual((self.d/'etc/dropbear/authorized_keys').read_text(), 'test-key')
+        self.assert_ssh_defaults()
         orig = self.d/'etc/AdGuardHome.yaml'
         orig.write_text('dns: {}')
         service = self.d/'etc/init.d/adguardhome'
@@ -149,6 +186,7 @@ esac""")
         (self.d/'sys/class/net/eth3/address').write_text('00:11:22:33:44:55')
         subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(self.d/'test')], check=True)
         (self.d/'etc/dropbear/authorized_keys').write_bytes((self.d/'test.pub').read_bytes())
+        (self.d/'root/.ssh/authorized_keys').write_text('inactive-key')
         self.mock('sysupgrade', 'find "'+str(self.d)+'/etc" -type f')
         # Absolute mock source paths must not be used as archive paths.
         s = (ROOT/'tools/router-backup.sh').read_text()
@@ -158,4 +196,6 @@ esac""")
         blob = self.run_script(self.d/'backup.sh')
         validate(blob)
         with tarfile.open(fileobj=io.BytesIO(blob)) as archive:
+            self.assertEqual(archive.extractfile('etc/dropbear/authorized_keys').read(), (self.d/'test.pub').read_bytes())
+            self.assertNotIn('root/.ssh/authorized_keys', archive.getnames())
             self.assertEqual([n for n in archive.getnames() if 'adguard' in n.lower()], ['etc/AdGuardHome.yaml'])

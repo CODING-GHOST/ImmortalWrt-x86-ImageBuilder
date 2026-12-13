@@ -296,7 +296,7 @@ jobs:
           echo "| EFI / ROOTFS | ${efi_mib} MiB / ${profile##*,} MiB |" >> release.txt
           echo -e "| Size | "$FILE_SIZE_MB" MB |" >> release.txt
           echo '| LAN IP | `10.10.10.10/24` |' >> release.txt
-          echo '| LAN SSH | `22222/tcp` |' >> release.txt
+          echo '| SSH | Dropbear · `22222/tcp` · public key only (add a key in LuCI) |' >> release.txt
           echo >> release.txt
           sed -i "s|$SHA_TMP|<code>$SHA_TMP<\/code>|g" release.txt
           test -s "$RUNNER_TEMP/partitions.md"

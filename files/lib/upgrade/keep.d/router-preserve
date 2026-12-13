@@ -1,2 +1,3 @@
 /etc/router-preserve
 /etc/adguardhome/adguardhome.yaml
+/etc/dropbear/authorized_keys

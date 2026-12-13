@@ -90,8 +90,6 @@ if [[ "$IS_2410" -eq 1 ]]; then
     PACKAGES="$PACKAGES luci-app-vlmcsd luci-i18n-vlmcsd-zh-cn"
     PACKAGES="$PACKAGES luci-app-wol luci-i18n-wol-zh-cn"
 
-    # OpenSSH Server：替代 dropbear，原生支持 ecdsa-sha2-nistp384/521 密钥登录
-    PACKAGES="$PACKAGES openssh-server openssh-sftp-server openssh-client openssh-sftp-client"
     # Git
     PACKAGES="$PACKAGES git git-http"
     # TCP BBR
@@ -106,16 +104,18 @@ if [[ "$IS_2410" -eq 1 ]]; then
     # 增加几个必备组件 方便用户安装 iStore
     PACKAGES="$PACKAGES fdisk cfdisk"
     PACKAGES="$PACKAGES script-utils"
-    disabled_services="dropbear"
+    disabled_services="sshd"
 else
-    # 与 25.12.2 ISO 使用同一清单，另加本镜像所需的 OpenSSH。
+    # 与 25.12.2 ISO 使用同一清单。
     PACKAGES="$ROUTER_PACKAGES curl luci-i18n-diskman-zh-cn luci-i18n-firewall-zh-cn luci-theme-argon"
     PACKAGES="$PACKAGES luci-i18n-package-manager-zh-cn luci-i18n-ttyd-zh-cn luci-i18n-filemanager-zh-cn"
-    PACKAGES="$PACKAGES openssh-server openssh-sftp-server openssh-client openssh-sftp-client"
     PACKAGES="$PACKAGES luci-app-store luci-app-quickstart luci-i18n-quickstart-zh-cn quickstart"
     PACKAGES="$PACKAGES luci-app-unishare unishare webdav2 luci-app-partition-manager luci-app-github-sysupgrade"
-    disabled_services="dropbear turboacc"
+    disabled_services="sshd turboacc"
 fi
+
+# 仅启用 Dropbear。保留 OpenSSH 软件包，供客户端、SFTP 和手动切换使用。
+PACKAGES="$PACKAGES dropbear openssh-server openssh-sftp-server openssh-client openssh-sftp-client"
 
 # 合并第三方插件
 PACKAGES="$PACKAGES $CUSTOM_PACKAGES"
@@ -211,8 +211,6 @@ fi
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Building image with the following packages:"
 echo "$PACKAGES"
 
-# dropbear 与 openssh-server 默认都监听 22 端口，这里禁用 dropbear 服务，
-# 但保留 dropbear 包（继续提供 ssh/scp/dbclient 客户端）。
 # 25.12 必须同时包含保护程序、验证插件和 LuCI 确认页。
 if [[ "$IS_2410" -eq 0 ]]; then
     [[ -x files/usr/sbin/router-gpt && -x files/usr/libexec/rpcd/router.upgrade &&
