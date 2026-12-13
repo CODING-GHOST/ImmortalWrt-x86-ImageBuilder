@@ -41,7 +41,7 @@ git fetch --no-tags https://github.com/eallion/openwrt.git refs/heads/ImageBuild
 
 | 源码 | 固定提交 | 关注范围 |
 | --- | --- | --- |
-| [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc) | fd7b702 | 工作流 LUCI_CCC_REF、分区管理与 GitHub 固件更新插件、独立 SDK 打包脚本和 VM 验证 |
+| [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc) | 0f71cb8 | 工作流 LUCI_CCC_REF、分区管理与 GitHub 固件更新插件、独立 SDK 打包脚本和 VM 验证 |
 | [linkease/nas-packages](https://github.com/linkease/nas-packages) | a3f9f10 | unishare、webdav2 |
 | [linkease/nas-packages-luci](https://github.com/linkease/nas-packages-luci) | 4b5cec7 | luci-app-unishare |
 | [chenmozhijin/turboacc](https://github.com/chenmozhijin/turboacc) | 530092c | luci-app-turboacc、加速选项与默认关闭策略 |

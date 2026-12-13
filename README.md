@@ -65,9 +65,9 @@
 
 ## 分区管理
 
-25.12.2 内置 [luci-app-github-sysupgrade](https://github.com/CODING-GHOST/luci-ccc/tree/fd7b7023d0ebe030b40f5c8fc55525e53eb7fc57/luci-app-github-sysupgrade)。在 **系统 → 检查更新** 查看当前 Release、最新正式版及历史发行说明。更新设置可修改公开仓库和镜像文件名。固件构建时写入仓库、发布标签和镜像名称。下载校验通过后，进入备份与升级页，点击“检查已校验的 GitHub 镜像”，沿用分区检查与刷写确认。不要同时进行其他刷写操作。
+25.12.2 内置 [luci-app-github-sysupgrade](https://github.com/CODING-GHOST/luci-ccc/tree/0f71cb800b09c3fd4a0db2b882dbd25003658a66/luci-app-github-sysupgrade)。在 **系统 → 检查更新** 查看当前 Release、最新正式版及历史发行说明。更新设置可修改公开仓库和镜像文件名。固件构建时写入仓库、发布标签和镜像名称。下载校验通过后，进入备份与升级页，点击“检查已校验的 GitHub 镜像”，沿用分区检查与刷写确认。空间不足时，优先选择“前往分区调整”，预填目标大小并保留人工确认。未安装插件时可从弹窗打开 GitHub 说明。不要同时进行其他刷写操作。
 
-25.12.2 内置 [luci-app-partition-manager](https://github.com/CODING-GHOST/luci-ccc/tree/fd7b7023d0ebe030b40f5c8fc55525e53eb7fc57/luci-app-partition-manager)，位于 **系统 → 分区管理**。它可移动同盘第三个 ext4 数据分区并预留空间。调整会卸载数据分区并重启，务必先准备独立备份。旧机首次升级仍须匹配当前分区大小。详见[操作说明](Doc/upgrade.md)。
+25.12.2 内置 [luci-app-partition-manager](https://github.com/CODING-GHOST/luci-ccc/tree/0f71cb800b09c3fd4a0db2b882dbd25003658a66/luci-app-partition-manager)，位于 **系统 → 分区管理**。它可移动同盘第三个 ext4 数据分区并预留空间。调整会卸载数据分区并重启，务必先准备独立备份。旧机首次升级仍须匹配当前分区大小。详见[操作说明](Doc/upgrade.md)。
 
 ## 构建与自定义配置
 

@@ -38,6 +38,11 @@ def patch(source):
          """ui.showModal(_('Flash image?'), body);
             }, this, ev.target))
             .catch(async function(e) {
+                if (e.partitionExit) {
+                    ui.hideModal();
+                    if (e.destination) window.location.assign(e.destination);
+                    return;
+                }
                 if (staged) {
                     await partitionCancel().catch(() => {});
                     await fs.remove('/tmp/firmware.bin').catch(() => {});
@@ -49,7 +54,7 @@ def patch(source):
          "btn.firstChild.data = githubDigest ? '检查已校验的 GitHub 镜像' : _('Flash image...');"),
         ('const isReadonlyView', dialog + '\nconst isReadonlyView'),
         ("return callSystemValidateFirmwareImage('/tmp/firmware.bin')",
-         "return guardPartitions().then(() => callSystemValidateFirmwareImage('/tmp/firmware.bin'))"),
+         "return guardPartitions(githubDigest ? reply : null).then(() => callSystemValidateFirmwareImage('/tmp/firmware.bin'))"),
         ("return fs.remove('/tmp/firmware.bin').finally(ui.hideModal);",
          "return partitionCancel().finally(() => fs.remove('/tmp/firmware.bin')).finally(ui.hideModal);"),
         ("ui.showModal(_('Flash image?'), body);",

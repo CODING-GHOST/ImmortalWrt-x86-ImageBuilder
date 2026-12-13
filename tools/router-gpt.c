@@ -217,8 +217,12 @@ int main(int argc,char **argv) {
     char hex[65]="";
     if (loss) fingerprint(img,argv[2],&old,hex);
     if (status) {
-        printf("{\"loss\":%d,\"limit\":%llu,\"end\":%llu,\"key\":\"%s\"}\n",
-            loss,(unsigned long long)limit,(unsigned long long)end,hex);
+        printf("{\"loss\":%d,\"limit\":%llu,\"end\":%llu,\"key\":\"%s\","
+               "\"efi\":%llu,\"root\":%llu,\"oldEfi\":%llu,\"oldRoot\":%llu,\"free\":%llu}\n",
+            loss,(unsigned long long)limit,(unsigned long long)end,hex,
+            (image.p[1].start-512)/2048ULL,(end-image.p[1].start)/2048ULL,
+            old.p[1].start-512ULL,old.p[1].end+1ULL-old.p[1].start,
+            limit-old.p[1].end-1ULL);
         return 0;
     }
     if (loss) permission(hex,apply);

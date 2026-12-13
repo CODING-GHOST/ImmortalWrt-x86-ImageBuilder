@@ -117,6 +117,9 @@ class Guard(unittest.TestCase):
         self.init_disk()
         result=self.call('status')
         self.assertEqual(result['loss'],1)
+        self.assertEqual((result['efi'],result['root']), (128,4))
+        self.assertEqual((result['oldEfi'],result['oldRoot']), (32*2048,2*2048))
+        self.assertEqual(result['free'], self.start-512-34*2048)
         self.call('check',False)
         self.call('write',False)
         for key,ttl in [(result['key'],-1),('0'*64,120)]:
