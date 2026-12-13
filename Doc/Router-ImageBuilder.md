@@ -2,6 +2,10 @@
 
 25.12.2 工作流优先核对仓库 `shell/apk/x86_64/25.12.2/` 中的 SDK 编译 APK 与 `router-apks.sha256`。校验通过时直接用于打包，否则依次尝试恢复 Actions 缓存和使用 SDK 编译。拿到有效 APK 后，`main` 上的工作流会自动提交这 6 个 APK 和校验清单。清单包含 SDK 镜像摘要、编译输入指纹及各包的 SHA-256。
 
+[APK 归档脚本](../shell/archive-router-apks.sh) 每次获取最新 main，在临时 Git 索引中仅提交这 7 个文件，原工作区继续使用启动构建时的代码。若其他提交抢先推送，等待 2、4、8 秒后分别重试，每次重新核对 SDK 输入。远端内容相同则直接完成。SDK 输入变化或远端归档被其他提交改写时停止推送，不强制覆盖。
+
+推送未完成时，到本次 Actions 运行页的 Artifacts 下载 `router-apks-25.12.2-运行ID-尝试序号`，保留 30 天。下次从最新 main 发起构建会优先尝试已有缓存。固件发布前再核对 main 的构建文件。仅自动归档或文档更新不影响发布。若构建输入已改变，则保留本次固件 Artifact，跳过旧版 Release 及 ISO 构建。
+
 GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt/imagebuilder:x86-64-openwrt-25.12.2`，输出 EFI 磁盘镜像、安装器 ISO 及各自的 SHA-256。默认根分区为 2048 MB，Docker 管理插件可以在手动触发时开启。[官方 ImageBuilder、内核与板型文件](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)
 
 ## 安装器 ISO

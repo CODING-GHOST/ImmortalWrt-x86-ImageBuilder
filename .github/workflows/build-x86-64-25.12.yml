@@ -56,6 +56,7 @@ jobs:
       - name: 检查迁移工具与首次启动脚本
         run: |
           python3 -m unittest discover -s tests
+          bash -n shell/archive-router-apks.sh
           for f in files/etc/init.d/router-check files/etc/uci-defaults/*.sh files/usr/bin/router-*.sh tools/*.sh; do sh -n "$f"; done
 
       - name: Set executable permissions
@@ -117,6 +118,7 @@ jobs:
       - name: 恢复 25.12.2 SDK 编译的 APK
         id: router-apk-cache
         if: steps.router-apk-check.outputs.valid != 'true'
+        continue-on-error: true
         uses: actions/cache/restore@v5
         with:
           path: ${{ env.ROUTER_APK_CACHE_PATHS }}
@@ -145,6 +147,7 @@ jobs:
 
       - name: 保存 25.12.2 SDK 编译的 APK
         if: steps.router-apk-check.outputs.valid != 'true' && steps.router-apk-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
         uses: actions/cache/save@v5
         with:
           path: ${{ env.ROUTER_APK_CACHE_PATHS }}
@@ -152,20 +155,25 @@ jobs:
 
       - name: 将 25.12.2 APK 提交到 main
         if: steps.router-apk-check.outputs.valid != 'true' && github.ref == 'refs/heads/main' && github.repository == 'CODING-GHOST/ImmortalWrt-x86-ImageBuilder'
+        id: archive-apks
+        continue-on-error: true
+        env:
+          ROUTER_APK_KEY: ${{ steps.router-apk-check.outputs.key }}
         run: |
-          paths=("$ROUTER_APK_MANIFEST")
-          while IFS= read -r directory; do
-            paths+=(":(glob)$directory/*.apk")
-          done <<< "$ROUTER_APK_CACHE_PATHS"
-          git add -A -- "${paths[@]}"
-          if git diff --cached --quiet; then
-            exit 0
-          fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'Archive ImmortalWrt 25.12.2 router APKs'
-          if ! git push origin "HEAD:$GITHUB_REF"; then
-            echo "::warning::APK archive push failed. The workflow will continue with the APKs available in this run."
-          fi
+          bash shell/router-apk-manifest.sh | cmp "$ROUTER_APK_MANIFEST" -
+          bash shell/archive-router-apks.sh
+
+      - name: 推送未成功时保存 APK 和校验清单
+        if: steps.archive-apks.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: router-apks-25.12.2-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.ROUTER_APK_CACHE_PATHS }}
+            ${{ env.ROUTER_APK_MANIFEST }}
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Build ImmortalWrt-x86-64-EFI
         run: |
@@ -219,6 +227,19 @@ jobs:
           SHA_TMP="`cat ${{ github.workspace }}/bin/targets/x86/64/sha256sums | grep 'immortalwrt-x86-64-generic-ext4-combined-efi.img.gz' | awk '{print $1}'`"
           FILE_SIZE=$(du -b "${{ github.workspace }}/bin/targets/x86/64/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz" | awk '{print $1}')
           FILE_SIZE_MB=$(awk -v size="$FILE_SIZE" 'BEGIN { printf "%.2f", size / (1024 * 1024) }')
+          # 归档允许跟随 main 前进，镜像只能代表本次检出的源码。
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            git fetch --no-tags origin refs/heads/main
+            inputs=(.github/workflows/build-x86-64-25.12.yml files shell x86-64 tools/check_image.py)
+            inputs+=(":(exclude)$ROUTER_APK_MANIFEST")
+            while IFS= read -r directory; do
+              inputs+=(":(exclude,glob)$directory/*.apk")
+            done <<< "$ROUTER_APK_CACHE_PATHS"
+            if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- "${inputs[@]}"; then
+              echo "::warning::main 构建输入已更新，保留本次工作流产物，跳过旧版固件和 ISO 发布。"
+              exit 0
+            fi
+          fi
           RELEASE_TAG=$(date +"%Y.%m.%d-%H%M")
           CURRENT_DATE=$(TZ='Asia/Shanghai' date "+%a, %b %-e, %Y %H:%M:%S GMT+8")
           echo "RELEASE_TAG=$RELEASE_TAG" >> $GITHUB_OUTPUT
@@ -227,6 +248,7 @@ jobs:
           echo -e "The current ImmortalWrt build is linked below. It is adviced to use the latest available release if possible.\n" >> release.txt
           echo "| Meta | Detail |" >> release.txt
           echo "| --- | --- |" >> release.txt
+          echo "| Build commit | $GITHUB_SHA |" >> release.txt
           echo "| Trigger | Manual |" >> release.txt
           asset_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$RELEASE_TAG/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz"
           echo "| Image | [immortalwrt-x86-64-generic-ext4-combined-efi.img.gz]($asset_url) |" >> release.txt
@@ -259,6 +281,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         if: steps.tag.outputs.status == 'success' && !cancelled()
         with:
+          target_commitish: ${{ github.sha }}
           tag_name: ${{ steps.tag.outputs.RELEASE_TAG }}
           body_path: release.txt
           files: |
@@ -268,6 +291,7 @@ jobs:
   build_installer_iso:
     runs-on: ubuntu-22.04
     needs: build
+    if: needs.build.outputs.release_tag != ''
 
     steps:
       - name: Checkout the installer
