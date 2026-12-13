@@ -65,7 +65,7 @@
 
 ## 分区管理
 
-25.12.2 内置 [luci-app-partition-manager](https://github.com/CODING-GHOST/luci-ccc/tree/1d86feffd68d8e6e0faa8c5cdb4e2041c49e70a5/luci-app-partition-manager)，位于 **系统 → 分区管理**。它可移动同盘第三个 ext4 数据分区并预留空间。调整会卸载数据分区并重启，务必先准备独立备份。旧机首次升级仍须匹配当前分区大小。详见[操作说明](Doc/upgrade.md)。
+25.12.2 内置 [luci-app-partition-manager](https://github.com/CODING-GHOST/luci-ccc/tree/f9aee9443099b3b367168e6a893bf0bd5b26ed1a/luci-app-partition-manager)，位于 **系统 → 分区管理**。它可移动同盘第三个 ext4 数据分区并预留空间。调整会卸载数据分区并重启，务必先准备独立备份。旧机首次升级仍须匹配当前分区大小。详见[操作说明](Doc/upgrade.md)。
 
 ## 构建与自定义配置
 

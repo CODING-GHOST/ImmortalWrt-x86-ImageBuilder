@@ -44,7 +44,7 @@ jobs:
   build:
     runs-on: ubuntu-22.04
     env: &router_env
-      LUCI_CCC_REF: 1d86feffd68d8e6e0faa8c5cdb4e2041c49e70a5
+      LUCI_CCC_REF: f9aee9443099b3b367168e6a893bf0bd5b26ed1a
       ROUTER_APK_SDK_IMAGE: immortalwrt/sdk:x86-64-openwrt-25.12.2@sha256:832638cc9b894f155c62abbca029e85b1ae1027575b4e308864897a935c17e87
       ROUTER_APK_MANIFEST: shell/apk/x86_64/25.12.2/router-apks.sha256
       ROUTER_APK_CACHE_PATHS: |-
