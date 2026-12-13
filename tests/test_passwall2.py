@@ -50,8 +50,11 @@ grep -Fx "$list" "$data" > "$out"
 
     def build(self):
         env = dict(os.environ, REPO=str(ROOT), PASSWALL2_CHECKED=str(self.root / 'checked'),
-                   PASSWALL2_GEO=str(self.root), MAKEFILES=str(ROOT / 'shell/passwall2.mk'))
-        return subprocess.run(['make', 'image'], cwd=self.root, env=env, capture_output=True)
+                   PASSWALL2_GEO=str(self.root), HOMEPROXY_CHECKED='')
+        cmd = ['bash', str(ROOT / 'shell/make-image.sh')]
+        result = subprocess.run(cmd, cwd=self.root, env=env, capture_output=True)
+        self.assertFalse((self.root / 'GNUmakefile').is_symlink())
+        return result
 
     def test_template_and_preserved_config(self):
         config = self.root / 'etc/config/passwall2'

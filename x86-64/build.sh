@@ -206,7 +206,6 @@ if [[ "$IS_2410" -eq 0 && " $PACKAGES " == *" luci-app-passwall2 "* ]]; then
     export PASSWALL2_CHECKED="$PWD/tmp/passwall2-checked"
     mkdir -p "$PWD/tmp" || exit 1
     rm -f "$PASSWALL2_CHECKED" || exit 1
-    export MAKEFILES="${MAKEFILES:-} $PWD/shell/passwall2.mk"
 fi
 
 # 若构建 ssr-plus 则补充 mihomo 内核
@@ -239,9 +238,8 @@ if [[ "$IS_2410" -eq 0 && " $PACKAGES " == *" luci-app-homeproxy "* ]]; then
     hp_tmp=$(mktemp -d) || exit 1
     trap 'rm -f "$hp_tmp/checked"; rmdir "$hp_tmp"' EXIT
     export HOMEPROXY_CHECKED="$hp_tmp/checked"
-    export MAKEFILES="${MAKEFILES:-} $PWD/shell/homeproxy.mk"
 fi
-if ! make image CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE="$PROFILE" DISABLED_SERVICES="$disabled_services"; then
+if ! bash shell/make-image.sh CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE="$PROFILE" DISABLED_SERVICES="$disabled_services"; then
     gha_error "x86-64/build.sh" "ImageBuilder 构建镜像失败" "make image 返回非零状态，请查看上方软件包依赖、软件源连通性或磁盘空间日志"
     echo "$(date '+%Y-%m-%d %H:%M:%S') - Error: Build failed!"
     exit 1

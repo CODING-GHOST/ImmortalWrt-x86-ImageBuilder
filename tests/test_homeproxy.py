@@ -20,16 +20,23 @@ class HomeProxy(unittest.TestCase):
             file = self.root / path
             file.parent.mkdir(parents=True)
             file.write_text('unchanged\n')
+        # OpenWrt runs every dependency check with the first parsed makefile.
+        (self.root / 'prereq.mk').write_text(
+            'prereq:\n\t$(MAKE) -f $(firstword $(MAKEFILE_LIST)) check-coreutils\n'
+            'check-coreutils:\n\t@command -v true\n')
         (self.root / 'Makefile').write_text(
             'TOPDIR := $(REPO)\nTARGET_DIR := $(CURDIR)\n'
             'image:\n\t(unset MAKEFLAGS; $(MAKE) -s _call_image)\n'
-            '_call_image:\n\t$(MAKE) -s prepare_rootfs\n'
+            '_call_image:\n\t$(MAKE) -s -f prereq.mk prereq\n\t$(MAKE) -s prepare_rootfs\n'
             'prepare_rootfs:\n\ttest -f "$(HOMEPROXY_CHECKED)"\n')
 
     def build(self, hook=True):
         env = dict(os.environ, REPO=str(ROOT), HOMEPROXY_CHECKED=str(self.root / 'checked'),
-                   MAKEFILES=str(ROOT / 'shell/homeproxy.mk') if hook else '')
-        return subprocess.run(['make', 'image'], cwd=self.root, env=env, capture_output=True)
+                   PASSWALL2_CHECKED='')
+        cmd = ['bash', str(ROOT / 'shell/make-image.sh')]
+        result = subprocess.run(cmd if hook else ['make', 'image'], cwd=self.root, env=env, capture_output=True)
+        self.assertFalse((self.root / 'GNUmakefile').is_symlink())
+        return result
 
     def test_already_fixed(self):
         before = self.client.read_bytes()
