@@ -31,6 +31,7 @@ luci-app-frpc
 luci-app-hd-idle
 luci-app-homeproxy
 luci-app-ipsec-vpnd
+luci-app-irqbalance
 luci-app-kucat-config
 luci-app-minidlna
 luci-app-netwizard
@@ -71,6 +72,7 @@ luci-i18n-frpc-zh-cn
 luci-i18n-hd-idle-zh-cn
 luci-i18n-homeproxy-zh-cn
 luci-i18n-ipsec-vpnd-zh-cn
+luci-i18n-irqbalance-zh-cn
 luci-i18n-kucat-config-zh-cn
 luci-i18n-minidlna-zh-cn
 luci-i18n-netwizard-zh-cn
@@ -252,6 +254,7 @@ ip6tables-zz-legacy
 ipt2socks
 iptables-mod-ipsec
 iptables-zz-legacy
+irqbalance
 iw
 lame-lib
 lftp

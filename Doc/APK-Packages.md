@@ -1,6 +1,6 @@
 # ImmortalWrt 25.12.2 x86-64 APK 清单
 
-本清单包含 379 个默认显式选包，以及官方基础镜像提供的两个 LuCI 主包和百度网盘依赖 `baidusdk`。完整系统基础包和自动解析的依赖以实际构建生成的 manifest 为准。Docker 管理插件属于可选项。
+当前四个 luci-ccc 插件全部集成时，共有 387 个默认显式选包。清单还包含官方基础镜像提供的两个 LuCI 主包和百度网盘依赖 `baidusdk`。luci-ccc 插件随构建时的源码自动增减，实际包和依赖以构建生成的 manifest 为准。Docker 管理插件属于可选项。
 
 [默认包配置](../shell/router-x86-25.12.2.packages) · [ImageBuilder 构建脚本](../x86-64/build.sh) · [第三方来源与版本](Router-ImageBuilder.md)
 
@@ -90,6 +90,8 @@
 
 </details>
 
+- `luci-app-btop` · 实时查看 CPU、内存、多网卡、多磁盘和进程树
+
 <details>
 <summary><code>luci-app-cifs-mount</code> · 挂载远程 SMB/CIFS 共享目录</summary>
 
@@ -150,6 +152,8 @@
 
 </details>
 
+- `luci-app-github-sysupgrade` · 检查 GitHub 固件更新并校验镜像
+
 <details>
 <summary><code>luci-app-hd-idle</code> · 设置空闲硬盘的自动休眠时间</summary>
 
@@ -192,6 +196,14 @@
   - `strongswan-mod-x509`
   - `strongswan-mod-xauth-generic`
   - `strongswan-mod-xcbc`
+
+</details>
+
+<details>
+<summary><code>luci-app-irqbalance</code> · 配置硬件中断在多个 CPU 核心之间的负载均衡</summary>
+
+  - `luci-i18n-irqbalance-zh-cn`
+  - `irqbalance`
 
 </details>
 
@@ -248,6 +260,8 @@
   - `luci-i18n-partexp-zh-cn`
 
 </details>
+
+- `luci-app-partition-manager` · 调整数据分区，为固件升级预留空间
 
 <details>
 <summary><code>luci-app-passwall</code> · 管理代理节点、订阅和分流规则</summary>
@@ -315,6 +329,8 @@
 </details>
 
 - `luci-app-store` · 通过 iStore 图形界面安装和管理插件
+
+- `luci-app-strongswan-manager` · 管理 IPsec 服务、账号和在线连接
 
 <details>
 <summary><code>luci-app-taskplan</code> · 按计划运行任务或脚本</summary>
@@ -518,6 +534,7 @@
 - `curl`
 - `dbus`
 - `dns2socks`
+- `dropbear`
 - `dosfstools`
 - `exfat-fsck`
 - `exfat-mkfs`

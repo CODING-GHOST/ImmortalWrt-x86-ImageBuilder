@@ -21,6 +21,8 @@ config shunt_rules 'China'
     option remarks 'old'
 config shunt_rules 'Iran'
     option remarks 'Iran'
+config nodes 'examplenode'
+    option protocol 'socks'
 config nodes 'rulenode'
     option protocol '_shunt'
     option default_node 'examplenode'
@@ -65,12 +67,20 @@ grep -Fx "$list" "$data" > "$out"
         self.assertEqual(config.read_text(), "config shunt_rules 'Custom'\n")
         data = self.template.read_text()
         self.assertEqual(re.findall(r"config shunt_rules '(.+)'", data),
-                         'Direct Proxy DirectGame ProxyGame OpenAI Google GitHub Telegram '
-                         'Netflix Microsoft GFW China QUIC UDP Iran'.split())
+                         'DirectGame ProxyGame Direct GooglePlay Netflix OpenAI Proxy Google '
+                         'GitHub Telegram Microsoft GFW China QUIC UDP Iran'.split())
         self.assertIn("option enabled '0'", data)
-        self.assertIn("option default_node 'examplenode'", data)
-        self.assertIn("option China '_direct'", data)
-        self.assertIn("option GFW '_default'", data)
+        for name in ('default_node', 'DirectGame', 'Direct', 'China'):
+            self.assertIn(f"option {name} '_direct'", data)
+        for name in ('ProxyGame', 'GooglePlay', 'Netflix', 'OpenAI', 'Proxy',
+                     'Google', 'GitHub', 'Telegram', 'GFW'):
+            self.assertIn(f"option {name} 'examplenode'", data)
+        sections = re.split(r"config shunt_rules '(.+)'", data)
+        rules = dict(zip(sections[1::2], sections[2::2]))
+        for name, value in [('DirectGame', '45.121.184.0/24'), ('ProxyGame', 'domain:steamcommunity.com'),
+                            ('Direct', '223.5.5.5'), ('GooglePlay', 'domain:googleapis.cn'),
+                            ('Proxy', '2606:4700:4700::1111'), ('GFW', 'geosite:gfw')]:
+            self.assertIn(value, rules[name])
         self.assertNotRegex(data, r'option (QUIC|UDP|Microsoft) ')
         self.assertEqual((self.root / 'usr/share/v2ray/geosite.dat').read_bytes(),
                          self.site.read_bytes())

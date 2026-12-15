@@ -89,6 +89,8 @@ def check(path, root_mib=2048, efi_mib=32, require_guard=False, partition_report
             needed.update({b'router-gpt:', b'guardPartitions', b'/tmp/router-loss.grant',
                            b'router_disk()', b'router.upgrade', b'partition.manager',
                            b'/usr/lib/partition-manager/manager.py', b'luci-app-partition-manager',
+                           b'admin/status/btop', b'ccc.btop', b'luci-app-btop',
+                           b'admin/system/ota', b'github.sysupgrade', b'luci-app-github-sysupgrade',
                            b'admin/vpn/strongswan-manager', b'strongswan.manager',
                            b'luci-app-strongswan-manager', b'luci-app-ipsec-vpnd'})
         tail = b''

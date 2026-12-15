@@ -12,15 +12,19 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 ## PassWall 2 首次安装分流
 
-25.12 构建在 APK 安装后通过 [默认规则脚本](../shell/passwall2-defaults.sh) 更新插件的 `0_default_config` 模板。首次安装沿用插件的关闭状态。导入自己的节点后，在「基本设置 → 主要」选择预置分流节点 `rulenode`，把其中的默认出口从示例节点改为实际代理节点，再启用服务。自己新建的分流节点需要单独指定各组出口。
+25.12 构建在 APK 安装后通过 [默认规则脚本](../shell/passwall2-defaults.sh) 和 [域名及 IP 清单](../shell/passwall2-matches.conf) 更新插件的 `0_default_config` 模板。首次安装保持关闭。参考 VM 的分流设置，未命中规则的流量默认直连。未打包任何个人节点或订阅。
+
+启用前，在「基本设置 → 主要」选择预置分流节点 `rulenode`，将各代理组的 Example 替换为已导入的实际节点，或直接编辑 Example 节点。保持默认出口为直连。只修改默认出口不会替换各组的 Example。
 
 | 按优先级从上到下排列 | 预置分流节点的出口 |
 | --- | --- |
-| Direct、Proxy | 自定义直连、自定义默认代理。初始只匹配 `domain:localhost`、`full:proxy.invalid`，防止空规则匹配所有流量 |
-| DirectGame、ProxyGame | 国内游戏直连，其余命中游戏分类的使用默认出口 |
-| OpenAI、Google、GitHub、Telegram、Netflix | 默认出口 |
+| DirectGame、ProxyGame | Steam 下载 CDN、指定 IP 段和国内游戏直连。Steam 商店、社区、云服务与其余游戏分类走代理 |
+| Direct | localhost、Apple、微软、部分游戏下载和国内 DNS 直连 |
+| GooglePlay、Netflix、OpenAI | 代理 |
+| Proxy | 指定的 Telegram 和公共 DNS 地址走代理，含 IPv6 |
+| Google、GitHub、Telegram | 保留原有分类，走代理 |
 | Microsoft | 默认关闭，可手动选择出口 |
-| GFW、China | GFW 使用默认出口，China 按 `geosite:cn`、`geoip:cn` 直连 |
+| GFW、China | `geosite:gfw` 走代理，随后按 `geosite:cn`、`geoip:cn` 直连 |
 | QUIC、UDP | 默认关闭，分别匹配 UDP 443 和所有 UDP |
 | Iran、Russia_Block、Russia | 保留上游定义，默认关闭 |
 
@@ -34,7 +38,9 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 ## LuCI 插件 APK
 
-25.12 工作流先按插件提交、架构和 SDK 摘要恢复独立缓存。未命中时按 `LUCI_CCC_REF` 检出公开仓库 [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc)。核对 SDK 镜像摘要后独立执行 `build-apk.sh`，临时包和校验文件写入 `shell/apk/partition-manager/`。此目录不参加六包归档。打包脚本分别核对分区管理、GitHub 系统升级、StrongSwan 管理的 SHA-256，每个插件只导入一个 APK，生成后检查固件中的菜单、RPC 和启动脚本特征。更新插件需同步修改固定提交及对应文档。
+25.12 工作流默认检出 [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc) 的 `main`，以本次检出的提交号、架构和 SDK 摘要区分 APK 缓存。重现指定版本时可将 `LUCI_CCC_REF` 改成支持 `--list` 的完整提交号。发布说明记录实际提交和插件清单。
+
+工作流用 `bash build-apk.sh --list` 获取全部插件。缓存未命中时按清单编译，命中时也会重新生成清单。临时包、`plugins.list` 和 SHA-256 文件位于 `shell/apk/partition-manager/`，不参加六包归档。每个插件必须有且仅有一个通过校验的 APK。EFI 镜像与基于该镜像的安装 ISO 均默认包含这些插件。
 
 ## 安装器 ISO
 

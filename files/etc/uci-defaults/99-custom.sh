@@ -4,6 +4,15 @@
 LOGFILE="/etc/config/uci-defaults-log.txt"
 echo "Starting 99-custom.sh at $(date)" >>$LOGFILE
 
+# 保留配置升级时也要显示新镜像的构建时间。仅修改已知的 LuCI 概览字段列表。
+overview=/www/luci-static/resources/view/status/include/10_system.js
+built_at=$(jsonfilter -i /www/router-release.json -e '@.built_at' 2>/dev/null)
+if [ -f "$overview" ] && [ "${#built_at}" -eq 25 ] &&
+    printf '%s\n' "$built_at" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} UTC\+8$' &&
+    grep -Fq "_('Kernel Version'),boardinfo.kernel" "$overview" && ! grep -Fq '固件构建时间' "$overview"; then
+    sed -i "s/_('Kernel Version'),boardinfo.kernel/'固件构建时间','$built_at',&/" "$overview"
+fi
+
 # 迁移包自带标记。旧版普通备份里已配置的 PPPoE 也不能重置。
 if [ -f /etc/router-preserve ] || [ "$(uci -q get network.wan.proto)" = pppoe ]; then
     logger -t router-upgrade "保留已有网络、网桥和防火墙配置"

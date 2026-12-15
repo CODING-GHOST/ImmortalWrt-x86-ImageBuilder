@@ -110,7 +110,9 @@ else
     PACKAGES="$ROUTER_PACKAGES curl luci-i18n-diskman-zh-cn luci-i18n-firewall-zh-cn luci-theme-argon"
     PACKAGES="$PACKAGES luci-i18n-package-manager-zh-cn luci-i18n-ttyd-zh-cn luci-i18n-filemanager-zh-cn"
     PACKAGES="$PACKAGES luci-app-store luci-app-quickstart luci-i18n-quickstart-zh-cn quickstart"
-    PACKAGES="$PACKAGES luci-app-unishare unishare webdav2 luci-app-partition-manager luci-app-github-sysupgrade luci-app-strongswan-manager"
+    mapfile -t ccc_plugins < shell/apk/partition-manager/plugins.list || exit 1
+    (( ${#ccc_plugins[@]} > 0 )) || exit 1
+    PACKAGES="$PACKAGES luci-app-unishare unishare webdav2 ${ccc_plugins[*]}"
     disabled_services="sshd turboacc"
 fi
 
