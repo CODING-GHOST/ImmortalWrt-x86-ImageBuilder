@@ -212,20 +212,17 @@ jobs:
 
       - name: Restore LuCI plugin APKs
         uses: actions/cache@v5
-        id: partition-apk
         with:
           path: shell/apk/partition-manager
-          key: luci-ccc-apk-v2-${{ runner.arch }}-${{ steps.ccc.outputs.commit }}-${{ env.ROUTER_APK_SDK_IMAGE }}
+          key: luci-ccc-apk-v3-${{ runner.arch }}-${{ steps.ccc.outputs.commit }}-${{ env.ROUTER_APK_SDK_IMAGE }}
 
-      - name: Build all luci-ccc plugins for this SDK
-        if: steps.partition-apk.outputs.cache-hit != 'true'
+      - name: Resolve luci-ccc APKs from cache, Release or SDK
+        id: ccc-apks
+        env:
+          LUCI_CCC_SHA: ${{ steps.ccc.outputs.commit }}
         run: |
-          mapfile -t plugins < "$RUNNER_TEMP/luci-ccc.list"
-          bash tmp/luci-ccc/build-apk.sh shell/apk/partition-manager "${plugins[@]}"
-          (cd shell/apk/partition-manager && sha256sum luci-app-*.apk > SHA256SUMS)
-
-      - name: Stage plugin list for ImageBuilder
-        run: cp "$RUNNER_TEMP/luci-ccc.list" shell/apk/partition-manager/plugins.list
+          bash shell/resolve-luci-ccc.sh tmp/luci-ccc shell/apk/partition-manager \
+            "$RUNNER_TEMP/luci-ccc.list" "$LUCI_CCC_SHA"
 
       - name: Build protected EFI upgrade helper and LuCI dialog
         run: |
@@ -287,6 +284,7 @@ jobs:
         id: tag
         env:
           LUCI_CCC_SHA: ${{ steps.ccc.outputs.commit }}
+          LUCI_CCC_SOURCE: ${{ steps.ccc-apks.outputs.source }}
         run: |
           SHA_TMP=$(cut -d' ' -f1 immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256)
           FILE_SIZE=$(du -b "${{ github.workspace }}/bin/targets/x86/64/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz" | awk '{print $1}')
@@ -308,7 +306,7 @@ jobs:
           echo -e "| Architecture | x86-64 |" >> release.txt
           echo -e "| FS | ext4 |" >> release.txt
           echo -e "| FI | EFI |" >> release.txt
-          echo "| luci-ccc [${LUCI_CCC_SHA:0:7}](https://github.com/CODING-GHOST/luci-ccc/tree/$LUCI_CCC_SHA) | $(paste -sd ' ' "$RUNNER_TEMP/luci-ccc.list") |" >> release.txt
+          echo "| luci-ccc [${LUCI_CCC_SHA:0:7}](https://github.com/CODING-GHOST/luci-ccc/tree/$LUCI_CCC_SHA) · $LUCI_CCC_SOURCE | $(paste -sd ' ' "$RUNNER_TEMP/luci-ccc.list") |" >> release.txt
           echo "| EFI / ROOTFS | ${efi_mib} MiB / ${profile##*,} MiB |" >> release.txt
           echo -e "| Size | "$FILE_SIZE_MB" MB |" >> release.txt
           echo '| LAN IP | `10.10.10.10/24` |' >> release.txt

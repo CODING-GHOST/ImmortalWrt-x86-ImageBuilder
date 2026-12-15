@@ -40,7 +40,13 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 25.12 工作流默认检出 [CODING-GHOST/luci-ccc](https://github.com/CODING-GHOST/luci-ccc) 的 `main`，以本次检出的提交号、架构和 SDK 摘要区分 APK 缓存。重现指定版本时可将 `LUCI_CCC_REF` 改成支持 `--list` 的完整提交号。发布说明记录实际提交和插件清单。
 
-工作流用 `bash build-apk.sh --list` 获取全部插件。缓存未命中时按清单编译，命中时也会重新生成清单。临时包、`plugins.list` 和 SHA-256 文件位于 `shell/apk/partition-manager/`，不参加六包归档。每个插件必须有且仅有一个通过校验的 APK。EFI 镜像与基于该镜像的安装 ISO 均默认包含这些插件。
+工作流用 `bash build-apk.sh --list` 获取全部插件。按以下顺序[获取 APK](../shell/resolve-luci-ccc.sh)，不会触发另一个仓库的 Actions。
+
+1. 验证 ImageBuilder 缓存中的包名、完整提交号、SDK 和每个 APK 的 SHA-256。
+2. 缓存不可用时，从 [luci-ccc Releases](https://github.com/CODING-GHOST/luci-ccc/releases) 下载 `apk-<40 位提交号>` 的 SHA256SUMS 和 APK。仅使用当前提交的附件，避免混用不同版本。
+3. Release 尚未发布、下载失败或校验不符时，用当前检出的源码和 SDK 补编未通过的包。旧版源码没有发布工具时直接使用 SDK。
+
+临时包、`plugins.list` 和 SHA256SUMS 位于 `shell/apk/partition-manager/`，不参加六包归档。每个插件必须有且仅有一个通过校验的 APK。构建摘要和发布说明标明 Cache、Release、SDK 或 Release+SDK。EFI 镜像与安装 ISO 使用同一套插件。
 
 ## 安装器 ISO
 
