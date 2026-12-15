@@ -32,7 +32,7 @@ git fetch --no-tags https://github.com/eallion/openwrt.git refs/heads/ImageBuild
 | sirpdboy 预置包 | [本地 8 个 APK](../shell/apk/x86_64/25.12.2/sirpdboy/) 对照 [高级设置](https://github.com/sirpdboy/luci-app-advancedplus/releases/latest)、[网络向导](https://github.com/sirpdboy/luci-app-netwizard/releases/latest)、[Watchdog](https://github.com/sirpdboy/luci-app-watchdog/releases/latest)、[KuCat 主题](https://github.com/sirpdboy/luci-theme-kucat/releases/latest)。检查稳定标签、APK 内部版本、架构和 SHA-256，配套检查 3 个中文包和 watchdog 后端。 |
 | SDK 编译的 6 个 APK | 从 [SDK 脚本](../shell/build-router-apks.sh) 提取下表的 4 个源码提交。检查 [导入脚本](../shell/stage-router-apks.sh) 和 [校验清单生成脚本](../shell/router-apk-manifest.sh)。缓存按工作流中的 SDK 摘要及输入文件生成键。缺少产物时记录待编译。SDK 清单仅覆盖这 6 个包。 |
 | 第三方商店 | 比较下表 wukongdaily/apk 的 run/x86，检查 iStore、QuickStart、Bandix 中文等实际使用的 APK。按 [解包脚本](../shell/apk-prepare-packages.sh) 核对同名包和版本覆盖。 |
-| iStoreOS 固定包 | 从 [9 项清单](../shell/router-x86-25.12.2-istore.sha256) 读取相对路径与 SHA-256。逐项校验 [下载源](https://repo.istoreos.com/repo-apk/) 的文件，另查同目录或索引中的更新版本。包括百度网盘、baidusdk、rtbwmon、中文包及商店元数据。旧文件校验通过只能证明内容未变。 |
+| iStoreOS 固定包 | 从 [9 项清单](../shell/router-x86-25.12.2-istore.sha256) 读取相对路径与 SHA-256。3 个 `all/meta/` 包校验仓库中的 `shell/apk/x86_64/25.12.2/istore-meta/` 副本，其余 6 个校验[下载源](https://repo.istoreos.com/repo-apk/)。另查上游版本与同名包内容。替换元数据包前，用已有 iStore 公钥验证 `all/meta/packages.adb`，核对包元数据和文件摘要，再一并更新 APK 与清单。 |
 | OpenClash | LuCI 走官方源。另查 [Meta amd64-v1 压缩包](https://raw.githubusercontent.com/vernesong/OpenClash/core/master/meta/clash-linux-amd64-v1.tar.gz) 和 [规则发布页](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest) 的 geoip.dat、geosite.dat。按构建脚本的下载 URL 比较同一层文件的 SHA-256，记录规则标签。动态地址下次构建可能直接变化。 |
 | 安装器和 Actions | 比较下表安装器固定提交。核对工作流中各 uses 对应的上游稳定版本、运行环境与权限变更，单列构建工具更新。 |
 
@@ -110,3 +110,9 @@ da1b9dabee77170f77e40ce9495793b40b826b6382fb021ad5d7a612ebcc4469  luci-app-unins
 51f2d65dc6427334235b09e1477963c087241d25f0c16bbf9da744d1f4b51013  geoip.dat
 eebe2743c40a65d3197f272c853bfd48cde5a4b86fb40f0d6c55ec3ad46b23cb  geosite.dat
 ```
+
+## 2026-12-15 · iStore 元数据包校验修复
+
+[构建 49465866407](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/runs/49465866407/job/152274033461) 在首个 iStore 包校验时中断。上游于 12 月 14 日更新了 baidudrive、nlbwmon、rtbwmon 三个同名同版本元数据包。用设备已有的 istore.pem 验证了 [索引](https://repo.istoreos.com/repo-apk/all/meta/packages.adb) 签名，核对了三个包的 ADB 元数据摘要、文件大小与 11 个文件的内容摘要。公钥 SHA-256 为 `17d39c124a39a0f0bf54601073ddb3d42bad45b40be9ad28c17e805bee04db08`。
+
+固定三个 APK 副本并更新整包摘要。实际导入测试中，三个本地包和六个在线包均通过校验，模拟损坏包在复制到 packages 前被拒绝。

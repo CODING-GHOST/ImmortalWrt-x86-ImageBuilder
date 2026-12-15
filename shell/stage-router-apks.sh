@@ -38,9 +38,17 @@ for package in luci-app-unishare unishare webdav2 luci-app-turboacc luci-app-kuc
     cp -- "${apks[0]}" packages/
 done
 
+# iStore rebuilds metadata under unchanged filenames. Pin those APKs with the image.
+istore_tmp=$(mktemp -d)
+trap 'rm -rf "$istore_tmp"' EXIT
 while read -r sha256 path; do
-    apk_file="packages/${path##*/}"
-    curl --fail --silent --show-error --location --connect-timeout 15 --max-time 150 --retry 3 \
-        "https://repo.istoreos.com/repo-apk/$path" --output "$apk_file"
+    if [[ $path == all/meta/* ]]; then
+        apk_file="$apk_dir/istore-meta/${path##*/}"
+    else
+        apk_file="$istore_tmp/${path##*/}"
+        curl --fail --silent --show-error --location --connect-timeout 15 --max-time 150 --retry 3 \
+            "https://repo.istoreos.com/repo-apk/$path" --output "$apk_file"
+    fi
     printf '%s  %s\n' "$sha256" "$apk_file" | sha256sum -c -
+    cp -- "$apk_file" packages/
 done < shell/router-x86-25.12.2-istore.sha256
