@@ -1,5 +1,13 @@
 #!/bin/bash
 set -eu
+# ImageBuilder clears MAKEFLAGS before _call_image. Set the output formats
+# in the extracted builder's config so recursive image targets see them too.
+if [[ ${CCC_EXT4_EFI_ONLY:-} == 1 ]]; then
+    grep -qx 'CONFIG_GRUB_EFI_IMAGES=y' .config
+    grep -qx 'CONFIG_TARGET_IMAGES_GZIP=y' .config
+    sed -Ei '/^CONFIG_(GRUB|ISO|QCOW2|VDI|VMDK|VHDX|ONIE_INSTALLER)_IMAGES=y$/d' .config
+    set -- "$@" ROOTFS_FILESYSTEM=ext4
+fi
 # GNU make discovers this entry point on each recursive call in this directory.
 # Never replace an existing GNUmakefile or preload files into unrelated submakes.
 if [[ -n ${HOMEPROXY_CHECKED:-} || -n ${PASSWALL2_CHECKED:-} ]]; then

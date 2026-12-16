@@ -36,12 +36,11 @@ jobs:
         run: |
           bash -n shell/build-snapshot.sh
           bash tests/snapshot-apks.sh
+          bash tests/image-formats.sh
           python3 -m unittest discover -s tests
           node tests/partition-dialog.cjs
           sudo apt-get update
-          sudo apt-get install -y build-essential libssl-dev zlib1g-dev libncurses-dev gawk gettext rsync unzip zstd file python3-setuptools qemu-utils
-          # ImageBuilder 还会生成 QCOW2 等虚拟磁盘镜像，提前检查转换工具。
-          qemu-img --version
+          sudo apt-get install -y build-essential libssl-dev zlib1g-dev libncurses-dev gawk gettext rsync unzip zstd file python3-setuptools
           python3 tools/build_guard.py
           node --check files/www/luci-static/resources/view/system/flash.js
 
@@ -103,6 +102,8 @@ jobs:
             ${{ runner.temp }}/ccc-6.18/sdk/dl
 
       - name: 预检完整依赖并构建验证 EFI 固件
+        env:
+          CCC_EXT4_EFI_ONLY: '1'
         run: bash shell/build-snapshot.sh image
 
       - uses: actions/upload-artifact@v6
