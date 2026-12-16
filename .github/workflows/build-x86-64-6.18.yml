@@ -35,6 +35,7 @@ jobs:
       - name: 检查升级保护和构建脚本
         run: |
           bash -n shell/build-snapshot.sh
+          bash tests/snapshot-apks.sh
           python3 -m unittest discover -s tests
           node tests/partition-dialog.cjs
           sudo apt-get update
@@ -56,8 +57,51 @@ jobs:
           path: tmp/passwall2
           persist-credentials: false
 
-      - name: 使用同批次的 SNAPSHOT SDK 和 ImageBuilder 构建并验证 EFI 固件
-        run: bash shell/build-snapshot.sh
+      - name: 锁定 6.18 快照、基础库及插件源码
+        id: snapshot
+        run: bash shell/build-snapshot.sh resolve
+
+      - name: 恢复同一快照的工具链、软件源和依赖下载
+        id: sources
+        uses: actions/cache/restore@v5
+        with:
+          key: snapshot618-src-v1-${{ runner.arch }}-${{ steps.snapshot.outputs.snapshot }}
+          path: |
+            ${{ runner.temp }}/ccc-6.18/archives
+            ${{ runner.temp }}/ccc-6.18/sdk/feeds
+            ${{ runner.temp }}/ccc-6.18/sdk/dl
+
+      - name: 恢复匹配源码版本的插件和基础库 APK
+        id: apks
+        uses: actions/cache/restore@v5
+        with:
+          key: snapshot618-apk-v1-${{ runner.arch }}-${{ steps.snapshot.outputs.build }}
+          path: ${{ runner.temp }}/ccc-6.18/apks
+
+      - name: 编译或校验 SDK 产物
+        run: bash shell/build-snapshot.sh sdk
+
+      - name: 在构建镜像前保存 APK
+        if: steps.apks.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          key: ${{ steps.apks.outputs.cache-primary-key }}
+          path: ${{ runner.temp }}/ccc-6.18/apks
+
+      - name: 保存快照工具链、软件源和依赖下载
+        if: steps.sources.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          key: ${{ steps.sources.outputs.cache-primary-key }}
+          path: |
+            ${{ runner.temp }}/ccc-6.18/archives
+            ${{ runner.temp }}/ccc-6.18/sdk/feeds
+            ${{ runner.temp }}/ccc-6.18/sdk/dl
+
+      - name: 预检完整依赖并构建验证 EFI 固件
+        run: bash shell/build-snapshot.sh image
 
       - uses: actions/upload-artifact@v6
         with:

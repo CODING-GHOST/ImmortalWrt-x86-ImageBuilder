@@ -6,6 +6,8 @@
 
 工作流使用同一份 ImmortalWrt SNAPSHOT 校验清单下载 SDK 和 ImageBuilder。快照切换到其他内核系列、文件校验不符或成品内核 ABI 与快照不一致时，构建会停止。若上游正在滚动更新，可稍后重试。
 
+6.18 工作流按快照的 feeds.buildinfo 固定软件源提交，从配套 SDK 导入与目标清单版本完全一致的 libubox、libblobmsg-json 和 libubus。生成镜像前用 ImageBuilder 解析整套依赖，并在成品清单中再次核对这三个库。工具链、feeds 和依赖下载按快照缓存，插件及基础库 APK 另按快照、插件提交和构建脚本缓存。镜像阶段失败后重跑，命中且通过 SHA-256 校验的 APK 可直接复用。
+
 测试版使用[独立软件包清单](shell/router-x86-6.18.packages)，另行编译 luci-ccc 和 PassWall2，保留 ADG、分流模板和升级分区保护。未导入 25.12.2 的第三方 APK（包括 iStore、Turbo ACC 和 KuCat 配置）。请先在虚拟机中验证。
 
 ## 25.12.2 正式版
