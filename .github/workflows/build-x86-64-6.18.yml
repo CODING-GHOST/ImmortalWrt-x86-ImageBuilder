@@ -39,7 +39,9 @@ jobs:
           python3 -m unittest discover -s tests
           node tests/partition-dialog.cjs
           sudo apt-get update
-          sudo apt-get install -y build-essential libssl-dev zlib1g-dev libncurses-dev gawk gettext rsync unzip zstd file python3-setuptools
+          sudo apt-get install -y build-essential libssl-dev zlib1g-dev libncurses-dev gawk gettext rsync unzip zstd file python3-setuptools qemu-utils
+          # ImageBuilder 还会生成 QCOW2 等虚拟磁盘镜像，提前检查转换工具。
+          qemu-img --version
           python3 tools/build_guard.py
           node --check files/www/luci-static/resources/view/system/flash.js
 
