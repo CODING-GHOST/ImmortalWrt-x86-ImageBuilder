@@ -1,0 +1,68 @@
+name: build-x86-64-immortalwrt-6.18
+
+on:
+  workflow_dispatch:
+    inputs:
+      efi_mib:
+        description: EFI 分区大小（32–1024 MiB）
+        required: true
+        default: '32'
+      profile:
+        description: 根分区大小（512–32768 MiB）
+        required: true
+        default: '2048'
+      include_docker:
+        description: 包含 Docker 管理插件
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      EFI_MIB: ${{ inputs.efi_mib }}
+      PROFILE: ${{ inputs.profile }}
+      INCLUDE_DOCKER: ${{ inputs.include_docker }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: 检查升级保护和构建脚本
+        run: |
+          bash -n shell/build-snapshot.sh
+          python3 -m unittest discover -s tests
+          node tests/partition-dialog.cjs
+          sudo apt-get update
+          sudo apt-get install -y build-essential libssl-dev zlib1g-dev libncurses-dev gawk gettext rsync unzip zstd file python3-setuptools
+          python3 tools/build_guard.py
+          node --check files/www/luci-static/resources/view/system/flash.js
+
+      - uses: actions/checkout@v6
+        with:
+          repository: CODING-GHOST/luci-ccc
+          ref: main
+          path: tmp/luci-ccc
+          persist-credentials: false
+
+      - uses: actions/checkout@v6
+        with:
+          repository: Openwrt-Passwall/openwrt-passwall2
+          ref: 73964c0cc6e7adddfa96a728515c5a7eb936dd0c # 26.12.1-1
+          path: tmp/passwall2
+          persist-credentials: false
+
+      - name: 使用同批次的 SNAPSHOT SDK 和 ImageBuilder 构建并验证 EFI 固件
+        run: bash shell/build-snapshot.sh
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: CCC-WRT-x86-64-6.18-${{ github.run_id }}-${{ github.run_attempt }}
+          path: bin/snapshot-6.18/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14

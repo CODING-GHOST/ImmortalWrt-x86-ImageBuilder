@@ -85,6 +85,21 @@ grep -Fx "$list" "$data" > "$out"
         self.assertEqual((self.root / 'usr/share/v2ray/geosite.dat').read_bytes(),
                          self.site.read_bytes())
 
+    def test_grouped_snapshot_template(self):
+        grouped = ''.join(f"config shunt_rules '{name}'\n    option group 'CN'\n"
+                          for name in ['DirectFront', 'ProxyFront', 'DirectGame', 'ProxyGame', 'CN'])
+        self.template.write_text(self.template.read_text().replace(
+            "config shunt_rules 'China'\n    option remarks 'old'\n", grouped
+        ).replace("option protocol '_shunt'", "option protocol '_shunt'\n    option shunt_group 'CN'"))
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = self.template.read_text()
+        self.assertEqual(data.count("option group 'CN'"), 15)
+        self.assertEqual(data.count("config shunt_rules 'DirectGame'"), 1)
+        self.assertNotIn("config shunt_rules 'DirectFront'", data)
+        self.assertIn("config shunt_rules 'Iran'", data)
+        self.assertIn("option default_node '_direct'", data)
+
     def test_missing_gfw(self):
         self.site.write_text(self.site.read_text().replace('gfw\n', ''))
         before = self.template.read_bytes()

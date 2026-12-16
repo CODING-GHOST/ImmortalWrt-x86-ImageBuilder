@@ -6,6 +6,12 @@ geo=${2:?missing GeoIP/GeoSite directory}
 template=$root/usr/share/passwall2/0_default_config
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+anchor=China
+if grep -qx "config shunt_rules 'CN'" "$template"; then
+    # PassWall2 26.12 groups the five built-in Chinese rules under CN.
+    grep -Eq "^[[:space:]]+option shunt_group 'CN'$" "$template"
+    anchor=CN
+fi
 
 # Merge public domain/IP lists with the GeoSite categories in the table below.
 declare -A matches=()
@@ -31,6 +37,7 @@ while read -r name target domain ip network port; do
     ip=${matches[$name.ip_list]:-}${ip#-}
     {
         printf "config shunt_rules '%s'\n\toption remarks '%s'\n" "$name" "$name"
+        if [[ $anchor == CN ]]; then printf "\toption group 'CN'\n"; fi
         printf "\toption network '%s'\n" "$network"
         if [[ -n $domain ]]; then printf "\toption domain_list '%s'\n" "${domain%$'\n'}"; fi
         if [[ -n $ip ]]; then printf "\toption ip_list '%s'\n" "${ip%$'\n'}"; fi
@@ -62,11 +69,14 @@ RULES
 # Fail on unknown templates instead of duplicating sections or editing a different node.
 grep -qx "config nodes 'rulenode'" "$template"
 grep -qx "config nodes 'examplenode'" "$template"
-grep -qx "config shunt_rules 'China'" "$template"
-awk -v rules="$tmp/rules" -v routes="$tmp/routes" '
+grep -qx "config shunt_rules '$anchor'" "$template"
+awk -v rules="$tmp/rules" -v routes="$tmp/routes" -v anchor="$anchor" '
     /^config / {skip=0; node=0}
     /^config shunt_rules / {
-        if ($3 == "\047China\047") {
+        if (anchor == "CN" && $3 ~ /^\047(DirectFront|ProxyFront|DirectGame|ProxyGame)\047$/) {
+            skip=1
+        } else if ($3 == "\047" anchor "\047") {
+            inserted++
             while ((getline line < rules) > 0) print line
             skip=1
         } else if ($3 !~ /^\047(Iran|Russia_Block|Russia)\047$/) exit 1
@@ -81,7 +91,7 @@ awk -v rules="$tmp/rules" -v routes="$tmp/routes" '
         while ((getline line < routes) > 0) print line
         found++
     }
-    END {if (found != 1 || fallback != 1) exit 1}
+    END {if (found != 1 || fallback != 1 || inserted != 1) exit 1}
 ' "$template" > "$tmp/defaults"
 
 # Use the target APK and its musl loader on the x86-64 build host.

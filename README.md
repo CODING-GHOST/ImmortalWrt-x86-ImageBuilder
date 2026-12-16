@@ -1,5 +1,15 @@
 # OpenWrt (ImmortalWrt) ImageBuilder
 
+## Linux 6.18 测试固件
+
+在 [6.18 构建工作流](.github/workflows/build-x86-64-6.18.yml) 中手动选择 **Run workflow**，默认 EFI 32 MiB、根分区 2048 MiB，可选 Docker。完成后从该次运行的 **Artifacts** 下载 x86-64 EXT4 EFI 镜像、SHA-256、软件包清单和分区报告。构件保留 14 天，不发布 Release 或 ISO。
+
+工作流使用同一份 ImmortalWrt SNAPSHOT 校验清单下载 SDK 和 ImageBuilder。快照切换到其他内核系列、文件校验不符或成品内核 ABI 与快照不一致时，构建会停止。若上游正在滚动更新，可稍后重试。
+
+测试版使用[独立软件包清单](shell/router-x86-6.18.packages)，另行编译 luci-ccc 和 PassWall2，保留 ADG、分流模板和升级分区保护。未导入 25.12.2 的第三方 APK（包括 iStore、Turbo ACC 和 KuCat 配置）。请先在虚拟机中验证。
+
+## 25.12.2 正式版
+
 > **旧机升级**　请先阅读 [24.10.5 迁移与救援](Doc/upgrade.md)。有 NAS 数据分区时不要用 ISO 覆盖系统盘。
 >
 > 这是 [eallion/openwrt 的 ImageBuilder 分支](https://github.com/eallion/openwrt/tree/ImageBuilder) 的独立 x86-64 副本。
