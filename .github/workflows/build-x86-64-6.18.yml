@@ -40,6 +40,7 @@ jobs:
           bash -n shell/build-snapshot.sh
           bash tests/snapshot-apks.sh
           bash tests/image-formats.sh
+          bash tests/router-packages.sh
           python3 -m unittest discover -s tests
           node tests/partition-dialog.cjs
           sudo apt-get update
@@ -120,7 +121,7 @@ jobs:
           {
             echo '### ImmortalWrt SNAPSHOT x86-64 · Linux 6.18'
             echo
-            echo 'This build uses the rolling SNAPSHOT feeds and the K618 package list.'
+            echo 'This build uses the shared x86-64 application list and SNAPSHOT kernel modules.'
             echo
             cat build.md
             echo

@@ -2,7 +2,7 @@
 
 当前四个 luci-ccc 插件全部集成时，共有 387 个默认显式选包。清单还包含官方基础镜像提供的两个 LuCI 主包和百度网盘依赖 `baidusdk`。luci-ccc 插件随构建时的源码自动增减，实际包和依赖以构建生成的 manifest 为准。Docker 管理插件属于可选项。
 
-[默认包配置](../shell/router-x86-25.12.2.packages) · [ImageBuilder 构建脚本](../x86-64/build.sh) · [第三方来源与版本](Router-ImageBuilder.md)
+[默认包配置](../shell/router-x86-common.packages) · [ImageBuilder 构建脚本](../x86-64/build.sh) · [第三方来源与版本](Router-ImageBuilder.md)
 
 ## 一、带 LuCI 界面的软件包
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============= ImmortalWrt 25.12.x 仓库外的第三方插件 apk =============
-# 此处仅追加可选包。出厂包清单见 router-x86-25.12.2.packages。
+# 此处仅追加可选包。出厂包清单见 router-x86-common.packages。
 
 # 首页和网络向导（依赖于 istore 商店，若集成则连同集成 istore 商店）
 # CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-i18n-quickstart-zh-cn"

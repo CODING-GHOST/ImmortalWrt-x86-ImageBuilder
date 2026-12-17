@@ -19,7 +19,7 @@ git fetch --no-tags https://github.com/eallion/openwrt.git refs/heads/ImageBuild
 
 计数左侧是本地独有提交，右侧是上游独有提交。右侧为 0 表示已包含上游历史。若双方都有提交，按共同祖先检查文件差异，尤其是 SSH 公钥、网络默认值、发布权限、第三方包和本地定制。获取失败时不要使用旧的 FETCH_HEAD。
 
-每次重读 [工作流](../.github/workflows/build-x86-64-25.12.yml)、[构建脚本](../x86-64/build.sh)、[默认清单](../shell/router-x86-25.12.2.packages) 和 [可选包](../shell/apk-custom-packages.sh)。当前为 25.12.2、x86/64、APK，默认清单 361 项，另有脚本追加项和自动依赖。按包名去重，包含主题、中文包、后端、内核模块及预置数据。[分类清单](APK-Packages.md) 方便查阅，实际安装版本优先取同次构建的固件 manifest。新增来源需补入下表。
+每次重读 [工作流](../.github/workflows/build-x86-64-25.12.yml)、[构建脚本](../x86-64/build.sh)、[默认清单](../shell/router-x86-common.packages) 和 [可选包](../shell/apk-custom-packages.sh)。分别检查 25.12.2 和 SNAPSHOT x86/64 的共享清单、内核差异、CCC 插件和自动依赖。按包名去重，包含主题、中文包、后端、内核模块及预置数据。[分类清单](APK-Packages.md) 方便查阅，实际安装版本优先取同次构建的固件 manifest。新增来源需补入下表。
 
 ## 2. 按来源逐项检测
 

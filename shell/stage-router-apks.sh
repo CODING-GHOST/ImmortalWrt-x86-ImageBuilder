@@ -17,6 +17,12 @@ while IFS= read -r plugin; do
     cp -- "${plugins[0]}" packages/
 done < "$pm_dir/plugins.list"
 
+if [[ ${ROUTER_TARGET:-K612} == K618 ]]; then
+    while read -r name _ version; do
+        cp -- "$pm_dir/$name-$version.apk" packages/
+    done < "${SNAPSHOT_WORK:?}/libraries"
+fi
+
 # VUM 原版 APK 独立于 SDK 缓存，校验通过后才导入。
 vum_apk="$apk_dir/vum/luci-app-uninstall-1.2.7-r1.apk"
 vum_sha256=da1b9dabee77170f77e40ce9495793b40b826b6382fb021ad5d7a612ebcc4469

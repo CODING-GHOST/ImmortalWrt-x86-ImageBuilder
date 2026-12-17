@@ -11,7 +11,7 @@ for file in "$tmp"/*.apk; do
     [[ $name =~ ^(luci-.*)-([0-9][0-9.~a-z-]*)\.apk$ ]]
     pkg=${BASH_REMATCH[1]}
     version=${BASH_REMATCH[2]}
-    grep -Fxq "$pkg" shell/router-x86-25.12.2.packages
+    grep -Fxq "$pkg" shell/router-x86-common.packages
     grep -Fq "$pkg=$version" "$tmp/proxy-versions.mk"
     echo "$pkg - $version"
 done > "$tmp/manifest"

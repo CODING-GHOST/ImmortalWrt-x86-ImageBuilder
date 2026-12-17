@@ -114,40 +114,32 @@ verify_snapshot_apks "$work/apks" "$libraries" "${plugins[@]}"
 tar --zstd -xf "archives/$ib" -C ib --strip-components=1
 cd ib
 grep -Eq '^KERNEL_PATCHVER[[:space:]]*:?=[[:space:]]*6\.18$' target/linux/x86/Makefile
-mkdir -p packages
+mkdir -p files
+cp -a "$root/files/." files/
+cp -a "$root/shell" .
+# Only pass the SDK's verified library and plugin selection to the shared staging step.
+pm=shell/apk/partition-manager
+mkdir -p "$pm"
 snapshot_files "$work/apks" "$libraries" "${plugins[@]}" | while read -r apk; do
-    cp -v "$apk" packages/
+    cp -v "$apk" "$pm/"
 done
+cp "$work/plugins.list" "$work/apks/SHA256SUMS" "$pm/"
 cp "$work/apks/SHA256SUMS" "$out/sdk-apks.sha256"
-mapfile -t packages < <(awk 'NF && !/^#/ {print $1}' "$root/shell/router-x86-6.18.packages")
-if [[ $INCLUDE_DOCKER == true ]]; then packages+=(luci-i18n-dockerman-zh-cn); fi
-selection="${packages[*]} ${plugins[*]}"
-# Ask the same ImageBuilder resolver to check the complete package set before preparing rootfs.
-make manifest PROFILE=generic PACKAGES="$selection" > "$work/resolved.manifest"
-while read -r line; do
-    grep -Fxq "$line" "$work/resolved.manifest" || { echo "::error::未解析到 $line"; exit 1; }
-done < "$libraries"
-mkdir -p files; cp -a "$root/files/." files/
-mkdir -p shell
-cp "$root"/shell/{make-image.sh,imagebuilder.mk,passwall2.mk,passwall2-defaults.sh,passwall2-matches.conf} shell/
+(cd "$root" && sha256sum --strict --check shell/apk/x86_64/25.12.2/router-apks.sha256)
 built_at=$(TZ=Etc/GMT-8 date '+%F %T UTC+8')
 printf '{"repository":"%s","tag":"snapshot-6.18-%s-%s","asset":"%s","guard":1,"built_at":"%s"}\n' \
     "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$image" "$built_at" > files/www/router-release.json
-export PASSWALL2_GEO=$work/geo PASSWALL2_CHECKED=$work/passwall2-checked
-mkdir -p "$PASSWALL2_GEO"
-geo=https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download
-curl -fsSL --retry 4 "$geo/geoip.dat" -o "$PASSWALL2_GEO/GeoIP.dat"
-curl -fsSL --retry 4 "$geo/geosite.dat" -o "$PASSWALL2_GEO/GeoSite.dat"
-bash shell/make-image.sh PROFILE=generic CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" \
-    ROOTFS_PARTSIZE="$PROFILE" FILES="$PWD/files" DISABLED_SERVICES=sshd \
-    PACKAGES="$selection"
-test -f "$PASSWALL2_CHECKED"
+docker=no
+if [[ $INCLUDE_DOCKER == true ]]; then docker=yes; fi
+ROUTER_TARGET=K618 SNAPSHOT_WORK="$work" INCLUDE_DOCKER="$docker" bash "$root/x86-64/build.sh"
 cd bin/targets/x86/64
 shopt -s nullglob
 manifests=(immortalwrt-x86-64*.manifest)
 [[ ${#manifests[@]} == 1 ]]
 manifest=${manifests[0]}
 [[ $(kernel_abi "$manifest") == "$abi" ]]
+bash "$root/shell/verified-proxy-apks.sh" verify "$manifest"
+bash "$root/shell/router-packages.sh" K618 "$work/plugins.list" "$docker" "$manifest" | tee "$out/packages.md"
 while read -r line; do
     grep -Fxq "$line" "$manifest" || { echo "::error::成品缺少 $line"; exit 1; }
 done < "$libraries"
@@ -165,5 +157,5 @@ cp "$image" "$image.sha256" "$manifest" "$out/"
     echo "- ImageBuilder repo $GITHUB_SHA"
     echo "- luci-ccc $(git -C "$ccc" rev-parse HEAD)"
     echo "- PassWall2 $(git -C "$pw" rev-parse HEAD)"
-    cat "$out/partitions.md"
+    cat "$out/packages.md" "$out/partitions.md"
 } | tee "$out/build.md" >> "$GITHUB_STEP_SUMMARY"

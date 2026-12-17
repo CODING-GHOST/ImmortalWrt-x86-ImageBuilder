@@ -15,7 +15,9 @@
 
 6.18 工作流按快照的 feeds.buildinfo 固定软件源提交，从配套 SDK 导入与目标清单版本完全一致的 libubox、libblobmsg-json 和 libubus。生成镜像前用 ImageBuilder 解析整套依赖，并在成品清单中再次核对这三个库。工具链、feeds 和依赖下载按快照缓存，插件及基础库 APK 另按快照、插件提交和构建脚本缓存。镜像阶段失败后重跑，命中且通过 SHA-256 校验的 APK 可直接复用。
 
-测试版使用[独立软件包清单](shell/router-x86-6.18.packages)，另行编译 luci-ccc 和 PassWall2，保留 ADG、分流模板和升级分区保护。未导入 25.12.2 的第三方 APK（包括 iStore、Turbo ACC 和 KuCat 配置）。请先在虚拟机中验证。
+两个内核共用[应用、主题、服务和驱动清单](shell/router-x86-common.packages)，并由同一[构建脚本](x86-64/build.sh)处理 iStore、KuCat、NAS、HomeProxy 兼容检查、OpenClash 核心和 PassWall2 默认规则。6.18 保留 SNAPSHOT SDK 编译的 CCC 插件、PassWall2 和 ABI 库，只导入选定的第三方用户态包，不导入 6.12 的内核模块或 BTF 文件。
+
+[6.12 差异](shell/router-x86-25.12.2.packages)包括 legacy iptables、旧 framebuffer 模块和 Python 3.13 拆分包。[6.18 差异](shell/router-x86-6.18.packages)使用 nft 后端。两条工作流按目标软件源解析依赖，发布前检查必选项。可从 Actions 下载 K612-manifest 和 K618 固件包中的 manifest 对照实际安装版本。
 
 ## 25.12.2 正式版
 
@@ -116,7 +118,7 @@
 
 ### 2. 软件包管理与第三方源
 
-默认包沿用旧路由器的 [25.12.2 ISO 迁移清单](shell/router-x86-25.12.2.packages)。[构建脚本](x86-64/build.sh) 另行加入 iStore、QuickStart、Unishare 和 OpenSSH 等组件，Actions 会先编译 Unishare、WebDAV2、Turbo ACC 所需的 APK。构建阶段还会预置 OpenClash 内核和地理规则文件。
+[共享清单](shell/router-x86-common.packages)含 iStore、QuickStart、Unishare 和 OpenSSH 等组件。构建阶段还会预置 OpenClash 内核和地理规则文件。
 
 如需追加包或启用下述独立模块，修改 [shell/apk-custom-packages.sh](shell/apk-custom-packages.sh)。各软件包来源和版本见 [ImageBuilder 配置与来源](Doc/Router-ImageBuilder.md)。
 

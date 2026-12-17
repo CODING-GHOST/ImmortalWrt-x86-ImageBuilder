@@ -5,7 +5,7 @@ if [[ "$GITHUB_REF" == refs/heads/main ]]; then
   git fetch --no-tags origin refs/heads/main
   case ${RELEASE_KERNEL:-K612} in
     K612) inputs=(.github/workflows/build-x86-64-25.12.yml x86-64) ;;
-    K618) inputs=(.github/workflows/build-x86-64-6.18.yml) ;;
+    K618) inputs=(.github/workflows/build-x86-64-6.18.yml x86-64/build.sh) ;;
     *) exit 1 ;;
   esac
   inputs+=(.github/workflows/release-x86-64.yml files shell tools/check_image.py tools/verify_release.py tools/build_guard.py tools/partition-dialog.js tools/router-gpt.c)

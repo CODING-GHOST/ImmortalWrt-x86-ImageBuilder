@@ -62,6 +62,7 @@ jobs:
 
       - name: 检查迁移工具与首次启动脚本
         run: |
+          bash tests/router-packages.sh
           python3 -m unittest discover -s tests
           bash -n shell/archive-router-apks.sh
           bash -n shell/check-release-inputs.sh
@@ -262,6 +263,8 @@ jobs:
         run: |
           image=immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
           bash shell/verified-proxy-apks.sh verify bin/targets/x86/64/*.manifest
+          bash shell/router-packages.sh K612 "$RUNNER_TEMP/luci-ccc.list" "$include_docker" bin/targets/x86/64/*.manifest > "$RUNNER_TEMP/packages.md"
+          cat "$RUNNER_TEMP/packages.md" >> "$GITHUB_STEP_SUMMARY"
           cp "bin/targets/x86/64/$image" .
           python3 tools/check_image.py "$image" --root-mib "${profile##*,}" --efi-mib "$efi_mib" --require-guard \
             --partition-report "$RUNNER_TEMP/partitions.md"
@@ -270,6 +273,14 @@ jobs:
           expected=$(awk -v name="$image" '{sub(/^\*?(\.\/)?/, "", $2)} $2 == name {print $1}' bin/targets/x86/64/sha256sums)
           test "$(cut -d' ' -f1 "$image.sha256")" = "$expected"
           cat "$RUNNER_TEMP/partitions.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 保存实际安装清单，供两个内核版本对照
+        uses: actions/upload-artifact@v6
+        with:
+          name: K612-manifest
+          path: bin/targets/x86/64/*.manifest
+          if-no-files-found: error
+          overwrite: true
 
       - name: Upload firmware for the installer ISO
         uses: actions/upload-artifact@v6
@@ -317,6 +328,8 @@ jobs:
           echo >> release.txt
           sed -i "s|$SHA_TMP|<code>$SHA_TMP<\/code>|g" release.txt
           test -s "$RUNNER_TEMP/partitions.md"
+          cat "$RUNNER_TEMP/packages.md" >> release.txt
+          echo >> release.txt
           cat "$RUNNER_TEMP/partitions.md" >> release.txt
           echo >> release.txt
           echo -e "### Check sha256sums\n" >> release.txt

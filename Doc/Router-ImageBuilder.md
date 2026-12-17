@@ -73,7 +73,7 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 
 [按 LuCI 界面和其他 APK 分类的清单](APK-Packages.md)
 
-[包清单](../shell/router-x86-25.12.2.packages) 包含旧路由器 25.12.2 ISO 迁移的 358 项，以及 KuCat 设置、中文包和高级卸载。[构建脚本](../x86-64/build.sh) 同时加入原方案的基础组件、iStore、QuickStart 和 Unishare，再加入 OpenSSH 服务端及客户端组件。默认启用 Dropbear，禁用 OpenSSH 服务端（sshd）和 Turbo ACC 的开机服务。可在 [可选包脚本](../shell/apk-custom-packages.sh) 继续追加软件包。[BuildImmoWrt 原始清单、盘点与版本](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/Doc/Router-Packages.md)
+[共享包清单](../shell/router-x86-common.packages)覆盖两个内核的应用、服务、翻译、主题及通用模块名。[清单脚本](../shell/router-packages.sh)合并目标差异、CCC 插件及可选 Docker，并在打包后逐项核对。默认启用 Dropbear，禁用 OpenSSH 服务端（sshd）和 Turbo ACC 的开机服务。可在 [可选包脚本](../shell/apk-custom-packages.sh) 继续追加软件包。[BuildImmoWrt 原始清单、盘点与版本](https://github.com/CODING-GHOST/BuildImmoWrt/blob/3ca489dcbcc477b15c433c5c7f337c233580b857/Doc/Router-Packages.md)
 
 | 来源 | 在本镜像中的用途 |
 | --- | --- |

@@ -17,7 +17,10 @@ CUSTOM_PACKAGES=""
 
 # 检测版本系统（25.12 引入了 apk 包管理器与 Linux 6.12，24.10 使用传统 opkg）
 IS_2410=0
-if ! command -v apk >/dev/null 2>&1 && ! grep -q "CONFIG_LINUX_6_12=y" .config 2>/dev/null; then
+target=${ROUTER_TARGET:-K612}
+if [[ $target == K618 ]]; then
+    grep -q '^CONFIG_LINUX_6_18=y$' .config || grep -Eq '^KERNEL_PATCHVER[[:space:]]*:?=[[:space:]]*6\.18$' target/linux/x86/Makefile || exit 1
+elif ! command -v apk >/dev/null 2>&1 && ! grep -q "CONFIG_LINUX_6_12=y" .config 2>/dev/null; then
     IS_2410=1
 fi
 
@@ -26,8 +29,6 @@ if [ "$IS_2410" -eq 1 ]; then
         source shell/custom-packages.sh
     fi
 else
-    ROUTER_PACKAGES=$(awk 'NF && $1 !~ /^#/ { printf "%s ", $1 }' shell/router-x86-25.12.2.packages) || exit 1
-    [[ -n "$ROUTER_PACKAGES" ]] || exit 1
     if [ -f shell/apk-custom-packages.sh ]; then
         source shell/apk-custom-packages.sh
     fi
@@ -45,7 +46,7 @@ echo "Include Docker: $INCLUDE_DOCKER"
 if [[ "$IS_2410" -eq 1 && -z "${CUSTOM_PACKAGES// }" ]]; then
     echo "未选择任何第三方软件包"
 else
-    mkdir -p /home/build/immortalwrt/extra-packages
+    mkdir -p extra-packages
     if [ "$IS_2410" -eq 1 ]; then
         echo "正在同步 24.10 第三方 IPK 软件仓库..."
         if ! git clone --depth=1 https://github.com/wukongdaily/store.git /tmp/store-repo; then
@@ -56,18 +57,12 @@ else
         echo "文件已拷贝至 extra-packages，开始解压整理 IPK..."
         sh shell/prepare-packages.sh || { gha_error "x86-64/build.sh" "IPK 整理失败" "shell/prepare-packages.sh 执行失败"; exit 1; }
     else
-        echo "正在同步 25.12 第三方 APK 软件仓库..."
-        if ! git init -q /tmp/store-apk-repo ||
-            ! git -C /tmp/store-apk-repo fetch --depth=1 https://github.com/wukongdaily/apk.git e287f885d30c76dac82d18ef7565147e6140a541 ||
-            ! git -C /tmp/store-apk-repo checkout -q --detach FETCH_HEAD ||
-            ! cp -r /tmp/store-apk-repo/run/x86/* extra-packages/ ||
-            ! sh shell/apk-prepare-packages.sh ||
-            ! bash shell/stage-router-apks.sh; then
-            gha_error "x86-64/build.sh" "25.12.2 APK 导入失败" "请检查第三方源、校验结果与 SDK APK 产物"
+        if ! bash shell/import-store.sh "$target" || ! bash shell/stage-router-apks.sh; then
+            gha_error "x86-64/build.sh" "$target APK 导入失败" "请检查第三方源、校验结果与 SDK APK 产物"
             exit 1
         fi
     fi
-    ls -lah /home/build/immortalwrt/packages/
+    ls -lah packages/
 fi
 
 # 输出调试信息
@@ -106,27 +101,18 @@ if [[ "$IS_2410" -eq 1 ]]; then
     PACKAGES="$PACKAGES script-utils"
     disabled_services="sshd"
 else
-    # 与 25.12.2 ISO 使用同一清单。
-    PACKAGES="$ROUTER_PACKAGES curl luci-i18n-diskman-zh-cn luci-i18n-firewall-zh-cn luci-theme-argon"
-    PACKAGES="$PACKAGES luci-i18n-package-manager-zh-cn luci-i18n-ttyd-zh-cn luci-i18n-filemanager-zh-cn"
-    PACKAGES="$PACKAGES luci-app-store luci-app-quickstart luci-i18n-quickstart-zh-cn quickstart"
-    mapfile -t ccc_plugins < shell/apk/partition-manager/plugins.list || exit 1
-    (( ${#ccc_plugins[@]} > 0 )) || exit 1
-    PACKAGES="$PACKAGES luci-app-unishare unishare webdav2 ${ccc_plugins[*]}"
+    required=$(bash shell/router-packages.sh "$target" shell/apk/partition-manager/plugins.list "$INCLUDE_DOCKER") || exit 1
+    PACKAGES=${required//$'\n'/ }
     disabled_services="sshd turboacc"
 fi
 
-# 仅启用 Dropbear。保留 OpenSSH 软件包，供客户端、SFTP 和手动切换使用。
-PACKAGES="$PACKAGES dropbear openssh-server openssh-sftp-server openssh-client openssh-sftp-client"
+if [[ $IS_2410 == 1 ]]; then
+    PACKAGES="$PACKAGES dropbear openssh-server openssh-sftp-server openssh-client openssh-sftp-client"
+    if [[ $INCLUDE_DOCKER == yes ]]; then PACKAGES="$PACKAGES luci-i18n-dockerman-zh-cn"; fi
+fi
 
 # 合并第三方插件
 PACKAGES="$PACKAGES $CUSTOM_PACKAGES"
-
-# 判断是否需要编译 Docker 插件
-if [ "$INCLUDE_DOCKER" = "yes" ]; then
-    PACKAGES="$PACKAGES luci-i18n-dockerman-zh-cn"
-    echo "已添加 Docker 插件: luci-i18n-dockerman-zh-cn"
-fi
 
 # APK 配置只在显式追加时触发上游重打包模块。
 MODULE_PACKAGES="$CUSTOM_PACKAGES"
@@ -174,6 +160,14 @@ if [[ " $MODULE_PACKAGES " == *" tailscale "* || " $MODULE_PACKAGES " == *" luci
     if [ -f shell/tailscale.sh ]; then
         bash shell/tailscale.sh || exit 1
     fi
+fi
+
+# Resolve SNAPSHOT packages against the same repositories used by the image.
+if [[ $target == K618 ]]; then
+    make manifest PROFILE=generic PACKAGES="$PACKAGES" > "$SNAPSHOT_WORK/resolved.manifest" || exit 1
+    while read -r line; do
+        grep -Fxq "$line" "$SNAPSHOT_WORK/resolved.manifest" || { echo "::error::未解析到 $line"; exit 1; }
+    done < "$SNAPSHOT_WORK/libraries"
 fi
 
 # OpenClash 的 LuCI 包来自官方 feed，内核与地理规则在构建时预置。
@@ -229,19 +223,19 @@ fi
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Building image with the following packages:"
 echo "$PACKAGES"
 
-# 25.12 必须同时包含保护程序、验证插件和 LuCI 确认页。
+# 两个 APK 目标必须同时包含保护程序、验证插件和 LuCI 确认页。
 if [[ "$IS_2410" -eq 0 ]]; then
     [[ -x files/usr/sbin/router-gpt && -x files/usr/libexec/rpcd/router.upgrade &&
        -s files/www/luci-static/resources/view/system/flash.js && -s files/lib/upgrade/platform.sh ]] ||
        { echo '请先在 Linux x86-64 构建机运行 python3 tools/build_guard.py' >&2; exit 1; }
 fi
-# 只在 25.12 的 APK 安装后、根文件系统打包前修复 HomeProxy。
+# 在两个 APK 目标的包 安装后、根文件系统打包前修复 HomeProxy。
 if [[ "$IS_2410" -eq 0 && " $PACKAGES " == *" luci-app-homeproxy "* ]]; then
     hp_tmp=$(mktemp -d) || exit 1
     trap 'rm -f "$hp_tmp/checked"; rmdir "$hp_tmp"' EXIT
     export HOMEPROXY_CHECKED="$hp_tmp/checked"
 fi
-if ! bash shell/make-image.sh CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE="$PROFILE" DISABLED_SERVICES="$disabled_services"; then
+if ! bash shell/make-image.sh CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" PROFILE="generic" PACKAGES="$PACKAGES" FILES="$PWD/files" ROOTFS_PARTSIZE="$PROFILE" DISABLED_SERVICES="$disabled_services"; then
     gha_error "x86-64/build.sh" "ImageBuilder 构建镜像失败" "make image 返回非零状态，请查看上方软件包依赖、软件源连通性或磁盘空间日志"
     echo "$(date '+%Y-%m-%d %H:%M:%S') - Error: Build failed!"
     exit 1
