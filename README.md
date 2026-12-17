@@ -1,5 +1,7 @@
 # OpenWrt (ImmortalWrt) ImageBuilder
 
+**[CCC-WRT 恩山无线论坛发布帖](https://www.right.com.cn/forum/thread-8501855-1-1.html)** · 查看固件介绍、首次登录和网口分配说明。欢迎回帖分享使用体验，反馈安装、升级或硬件兼容性问题。
+
 ## x86-64 固件和安装 ISO
 
 | Actions 工作流 | 软件源和内核 | 发布方式 |
