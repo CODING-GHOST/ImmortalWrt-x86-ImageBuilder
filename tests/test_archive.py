@@ -85,6 +85,13 @@ class Archive(unittest.TestCase):
         workflow.write_text(workflow.read_text().replace('LUCI_CCC_REF: ', 'LUCI_CCC_REF: updated-'))
         self.publish()
         self.assertEqual(current(), 'current=false')
+        env['RELEASE_KERNEL'] = 'K618'
+        self.assertEqual(current(), 'current=true')
+        (workflow.parent/'release-x86-64.yml').write_text('shared installer changed')
+        self.publish()
+        self.assertEqual(current(), 'current=false')
+        env['RELEASE_KERNEL'] = 'K612'
+        self.assertEqual(current(), 'current=false')
         env['GITHUB_SHA'] = 'missing-commit'
         with self.assertRaises(subprocess.CalledProcessError):
             current()

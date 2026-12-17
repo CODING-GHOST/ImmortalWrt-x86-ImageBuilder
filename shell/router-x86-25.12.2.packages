@@ -70,7 +70,7 @@ luci-i18n-ddns-go-zh-cn
 luci-i18n-ddns-zh-cn
 luci-i18n-frpc-zh-cn
 luci-i18n-hd-idle-zh-cn
-luci-i18n-homeproxy-zh-cn
+# The upstream HomeProxy APK includes zh-cn.
 luci-i18n-ipsec-vpnd-zh-cn
 luci-i18n-irqbalance-zh-cn
 luci-i18n-kucat-config-zh-cn
@@ -80,6 +80,7 @@ luci-i18n-nlbwmon-zh-cn
 luci-i18n-oled-zh-cn
 luci-i18n-partexp-zh-cn
 luci-i18n-passwall-zh-cn
+luci-i18n-passwall2-zh-cn
 luci-i18n-ramfree-zh-cn
 luci-i18n-rtp2httpd-zh-cn
 luci-i18n-samba4-zh-cn

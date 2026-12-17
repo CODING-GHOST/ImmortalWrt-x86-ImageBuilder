@@ -3,6 +3,7 @@ set -euo pipefail
 
 apk_dir=shell/apk/x86_64/25.12.2
 mkdir -p packages
+bash shell/verified-proxy-apks.sh stage packages
 
 # Independent of the six archived SDK packages.
 pm_dir=shell/apk/partition-manager

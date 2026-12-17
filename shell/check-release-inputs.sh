@@ -3,7 +3,12 @@ set -euo pipefail
 # 归档允许跟随 main 前进，镜像只能代表本次检出的源码。
 if [[ "$GITHUB_REF" == refs/heads/main ]]; then
   git fetch --no-tags origin refs/heads/main
-  inputs=(.github/workflows/build-x86-64-25.12.yml files shell x86-64 tools/check_image.py tools/verify_release.py tools/build_guard.py tools/partition-dialog.js tools/router-gpt.c)
+  case ${RELEASE_KERNEL:-K612} in
+    K612) inputs=(.github/workflows/build-x86-64-25.12.yml x86-64) ;;
+    K618) inputs=(.github/workflows/build-x86-64-6.18.yml) ;;
+    *) exit 1 ;;
+  esac
+  inputs+=(.github/workflows/release-x86-64.yml files shell tools/check_image.py tools/verify_release.py tools/build_guard.py tools/partition-dialog.js tools/router-gpt.c)
   inputs+=(":(exclude)$ROUTER_APK_MANIFEST")
   while IFS= read -r directory; do
     inputs+=(":(exclude,glob)$directory/*.apk")

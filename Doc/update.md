@@ -27,12 +27,13 @@ git fetch --no-tags https://github.com/eallion/openwrt.git refs/heads/ImageBuild
 | --- | --- |
 | 固件与构建环境 | 查 [稳定版目录](https://downloads.immortalwrt.org/releases/) 和 [x86/64 目标](https://downloads.immortalwrt.org/releases/25.12.2/targets/x86/64/)。分别记录同系列补丁和跨系列升级。核对工作流的 ImageBuilder 标签、SDK 标签及镜像摘要，确认目标架构、内核 ABI 和对应软件源可用。 |
 | 官方源全部内置包 | 对照 [x86_64 软件源](https://downloads.immortalwrt.org/releases/25.12.2/packages/x86_64/) 及目标内核包索引。使用同版本 ImageBuilder 的 repositories 和 APK 索引，逐包比较固件 manifest 与候选版本，保留修订号，用 `apk version -t` 判断顺序。分别列出升级、降级、缺包和依赖冲突。无固件清单时仅记录源版本，标记缺少装机基线。 |
-| HomeProxy | 对照稳定源主包、中文包及 sing-box 版本。检查 [兼容脚本](../shell/homeproxy-compat.sh) 和 [上游回移补丁](../shell/homeproxy-1.13.patch)。若稳定源已修复，确认生成器使用路由动作 `sniff`、保留 `hijack-dns` 且无旧入站字段，再评估移除补丁。 |
+| HomeProxy | 对照上游 master 的 push 构件、内置中文翻译及 sing-box 版本。检查 [兼容脚本](../shell/homeproxy-compat.sh) 和 [上游回移补丁](../shell/homeproxy-1.13.patch)。若稳定源已修复，确认生成器使用路由动作 `sniff`、保留 `hijack-dns` 且无旧入站字段，再评估移除补丁。 |
 | VUM 高级卸载 | 见下方专项检查。 |
 | sirpdboy 预置包 | [本地 8 个 APK](../shell/apk/x86_64/25.12.2/sirpdboy/) 对照 [高级设置](https://github.com/sirpdboy/luci-app-advancedplus/releases/latest)、[网络向导](https://github.com/sirpdboy/luci-app-netwizard/releases/latest)、[Watchdog](https://github.com/sirpdboy/luci-app-watchdog/releases/latest)、[KuCat 主题](https://github.com/sirpdboy/luci-theme-kucat/releases/latest)。检查稳定标签、APK 内部版本、架构和 SHA-256，配套检查 3 个中文包和 watchdog 后端。 |
 | SDK 编译的 6 个 APK | 从 [SDK 脚本](../shell/build-router-apks.sh) 提取下表的 4 个源码提交。检查 [导入脚本](../shell/stage-router-apks.sh) 和 [校验清单生成脚本](../shell/router-apk-manifest.sh)。缓存按工作流中的 SDK 摘要及输入文件生成键。缺少产物时记录待编译。SDK 清单仅覆盖这 6 个包。 |
 | 第三方商店 | 比较下表 wukongdaily/apk 的 run/x86，检查 iStore、QuickStart、Bandix 中文等实际使用的 APK。按 [解包脚本](../shell/apk-prepare-packages.sh) 核对同名包和版本覆盖。 |
 | iStoreOS 固定包 | 从 [9 项清单](../shell/router-x86-25.12.2-istore.sha256) 读取相对路径与 SHA-256。3 个 `all/meta/` 包校验仓库中的 `shell/apk/x86_64/25.12.2/istore-meta/` 副本，其余 6 个校验[下载源](https://repo.istoreos.com/repo-apk/)。另查上游版本与同名包内容。替换元数据包前，用已有 iStore 公钥验证 `all/meta/packages.adb`，核对包元数据和文件摘要，再一并更新 APK 与清单。 |
+| PassWall 系列 | 对照 [PassWall](https://github.com/Openwrt-Passwall/openwrt-passwall/releases/latest) 的 25.12+ APK 和 [PassWall2](https://github.com/Openwrt-Passwall/openwrt-passwall2/releases/latest) 的主包和简中包，核对 Release 资产 SHA-256。 |
 | OpenClash | LuCI 走官方源。另查 [Meta amd64-v1 压缩包](https://raw.githubusercontent.com/vernesong/OpenClash/core/master/meta/clash-linux-amd64-v1.tar.gz) 和 [规则发布页](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest) 的 geoip.dat、geosite.dat。按构建脚本的下载 URL 比较同一层文件的 SHA-256，记录规则标签。动态地址下次构建可能直接变化。 |
 | 安装器和 Actions | 比较下表安装器固定提交。核对工作流中各 uses 对应的上游稳定版本、运行环境与权限变更，单列构建工具更新。 |
 
@@ -116,3 +117,13 @@ eebe2743c40a65d3197f272c853bfd48cde5a4b86fb40f0d6c55ec3ad46b23cb  geosite.dat
 [构建 49465866407](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/runs/49465866407/job/152274033461) 在首个 iStore 包校验时中断。上游于 12 月 14 日更新了 baidudrive、nlbwmon、rtbwmon 三个同名同版本元数据包。用设备已有的 istore.pem 验证了 [索引](https://repo.istoreos.com/repo-apk/all/meta/packages.adb) 签名，核对了三个包的 ADB 元数据摘要、文件大小与 11 个文件的内容摘要。公钥 SHA-256 为 `17d39c124a39a0f0bf54601073ddb3d42bad45b40be9ad28c17e805bee04db08`。
 
 固定三个 APK 副本并更新整包摘要。实际导入测试中，三个本地包和六个在线包均通过校验，模拟损坏包在复制到 packages 前被拒绝。
+
+## 2026-12-17 双内核发布和 APK 更新
+
+两个工作流共用 [安装 ISO 和发布步骤](../.github/workflows/release-x86-64.yml)。K618 沿用 SNAPSHOT 依赖及其 SDK 构建的 PassWall2 26.12.1-1。K612 和 K618 分别从各自的软件源解析依赖，内核模块和 ABI 库随对应目标版本。
+
+K612 的 [固定 APK](../shell/apk/x86_64/25.12.2/proxy/SHA256SUMS) 来自以下构建，按上游资产摘要校验，成品 manifest 再核对版本。
+
+- [HomeProxy master fadaa67](https://github.com/immortalwrt/homeproxy/actions/runs/38713152681) 的 APK 内含简体中文和 8583c20 修复。保留 sing-box 1.13 兼容性检查，避免再安装重复翻译。
+- [PassWall 26.12.13-1](https://github.com/Openwrt-Passwall/openwrt-passwall/releases/tag/26.12.13-1) 和 [PassWall2 26.12.1-1](https://github.com/Openwrt-Passwall/openwrt-passwall2/releases/tag/26.12.1-1) 配套简中包。
+- OpenClash 0.48.002、VUM、sirpdboy、固定 SDK 源和 wukongdaily/apk 对照上游无版本变化。iStore 的三个同版元数据包重打包后 11 个文件数据块相同，保留原已验签副本，其余六项摘要一致。

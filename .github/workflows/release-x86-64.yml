@@ -1,0 +1,153 @@
+name: x86-64 installer and release
+
+on:
+  workflow_call:
+    inputs:
+      firmware_artifact:
+        type: string
+        default: firmware-img
+      release_tag:
+        type: string
+        required: true
+      kernel:
+        type: string
+        required: true
+
+env:
+  ROUTER_APK_MANIFEST: shell/apk/x86_64/25.12.2/router-apks.sha256
+  ROUTER_APK_CACHE_PATHS: |-
+    shell/apk/x86_64/25.12.2/unishare
+    shell/apk/x86_64/25.12.2/turboacc
+    shell/apk/x86_64/25.12.2/kucat-config
+
+jobs:
+  build_installer_iso:
+    permissions:
+      contents: read
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout the installer
+        uses: actions/checkout@v6
+        with:
+          repository: wukongdaily/img-installer
+          ref: 361ea6138094a2417e62edd01f73fa1160e93e01
+          path: Tmp/img-installer
+          persist-credentials: false
+
+      - name: Download the firmware artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ inputs.firmware_artifact }}
+          path: Tmp/firmware
+
+      - name: Build the x86-64 installer ISO
+        shell: bash
+        working-directory: Tmp/img-installer
+        run: |
+          image=immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
+          (cd ../firmware && sha256sum --strict --check "$image.sha256")
+          test -s supportFiles/custom/ddd
+          chmod +x supportFiles/custom/build.sh
+          bash autobuild/autobuild.sh "../firmware/$image"
+
+          cd output
+          iso=custom-installer-x86_64.iso
+          test -s "$iso"
+          test "$(dd if="$iso" bs=1 skip=32769 count=5 status=none)" = CD001
+          sha256sum "$iso" > "$iso.sha256"
+
+      - name: 保存 ISO 和校验文件
+        uses: actions/upload-artifact@v6
+        with:
+          name: installer-iso
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+          path: |
+            Tmp/img-installer/output/custom-installer-x86_64.iso
+            Tmp/img-installer/output/custom-installer-x86_64.iso.sha256
+
+  publish:
+    permissions:
+      contents: write
+    needs: build_installer_iso
+    env:
+      RELEASE_KERNEL: ${{ inputs.kernel }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: 下载固件
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ inputs.firmware_artifact }}
+          path: dist
+
+      - name: 下载 ISO
+        uses: actions/download-artifact@v7
+        with:
+          name: installer-iso
+          path: dist
+
+      - name: 下载发布说明
+        uses: actions/download-artifact@v7
+        with:
+          name: release-notes
+          path: notes
+
+      - name: 验证固件和 ISO 校验文件
+        run: |
+          (cd dist && sha256sum --strict --check immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256 custom-installer-x86_64.iso.sha256)
+
+      - name: 将全部四个附件上传至同一草稿
+        id: draft
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          target_commitish: ${{ github.sha }}
+          name: CCC-WRT x86-64 · ${{ inputs.kernel }} · ${{ inputs.release_tag }}
+          tag_name: ${{ inputs.release_tag }}
+          body_path: notes/release.txt
+          files: |
+            dist/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
+            dist/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
+            dist/custom-installer-x86_64.iso
+            dist/custom-installer-x86_64.iso.sha256
+
+      - name: 核对草稿附件并确定发布类型
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$endpoint" | python3 tools/verify_release.py
+          bash shell/check-release-inputs.sh
+
+      - name: 发布正式版或预发布版
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+          LATEST: ${{ inputs.kernel == 'K612' }}
+          CURRENT: ${{ steps.source.outputs.current }}
+        run: |
+          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          case "$CURRENT" in
+            true)
+              gh api --method PATCH "$endpoint" -F draft=false -F prerelease=false -f make_latest="$LATEST" --jq .html_url
+              ;;
+            false)
+              {
+                echo "> **预发布版** 此固件基于 \`$GITHUB_SHA\` 构建，未标记为 Latest。"
+                echo
+                cat notes/release.txt
+              } > prerelease.md
+              gh api --method PATCH "$endpoint" -F draft=false -F prerelease=true -f make_latest=false \
+                -F body=@prerelease.md --jq .html_url
+              ;;
+            *) echo "::error::未能确定发布类型，保留草稿"; exit 1 ;;
+          esac

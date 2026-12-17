@@ -165,7 +165,7 @@
 <details>
 <summary><code>luci-app-homeproxy</code> · 配置基于 sing-box 的代理和流量分流</summary>
 
-  - `luci-i18n-homeproxy-zh-cn`
+  - 上游 HomeProxy APK 内置简体中文翻译。
 
 </details>
 
@@ -271,6 +271,7 @@
 </details>
 
 - `luci-app-passwall2` · 在 PassWall 2 中管理代理节点和分流规则
+  - `luci-i18n-passwall2-zh-cn`
 
 <details>
 <summary><code>luci-app-quickstart</code> · 通过快速入门页面完成常用配置</summary>

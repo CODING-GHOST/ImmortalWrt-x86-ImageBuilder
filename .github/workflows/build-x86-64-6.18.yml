@@ -1,4 +1,4 @@
-name: build-x86-64-immortalwrt-6.18
+name: build_x64_25.12-K618
 
 on:
   workflow_dispatch:
@@ -21,6 +21,9 @@ permissions:
 
 jobs:
   build:
+    outputs:
+      firmware_artifact: ${{ steps.notes.outputs.firmware_artifact }}
+      release_tag: ${{ steps.notes.outputs.release_tag }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -106,10 +109,52 @@ jobs:
           CCC_EXT4_EFI_ONLY: '1'
         run: bash shell/build-snapshot.sh image
 
+      - name: 生成 SNAPSHOT 发布说明
+        id: notes
+        working-directory: bin/snapshot-6.18
+        run: |
+          tag=$(jq -er .tag "$RUNNER_TEMP/ccc-6.18/ib/files/www/router-release.json")
+          [[ $tag == "snapshot-6.18-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ]]
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "firmware_artifact=CCC-WRT-x86-64-6.18-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          {
+            echo '### ImmortalWrt SNAPSHOT x86-64 · Linux 6.18'
+            echo
+            echo 'This build uses the rolling SNAPSHOT feeds and the K618 package list.'
+            echo
+            cat build.md
+            echo
+            echo '### SHA-256'
+            echo
+            cat *.img.gz.sha256
+            echo
+            echo '### Installer ISO'
+            echo
+            echo 'Boot custom-installer-x86_64.iso and run ddd in the Debian Live console. Installation overwrites the selected disk.'
+          } > release.txt
+
       - uses: actions/upload-artifact@v6
         with:
-          name: CCC-WRT-x86-64-6.18-${{ github.run_id }}-${{ github.run_attempt }}
+          name: release-notes
+          path: bin/snapshot-6.18/release.txt
+          overwrite: true
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.notes.outputs.firmware_artifact }}
           path: bin/snapshot-6.18/
           compression-level: 0
+          overwrite: true
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    needs: build
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-x86-64.yml
+    with:
+      kernel: K618
+      firmware_artifact: ${{ needs.build.outputs.firmware_artifact }}
+      release_tag: ${{ needs.build.outputs.release_tag }}

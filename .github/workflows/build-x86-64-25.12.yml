@@ -1,4 +1,4 @@
-name: build-x86-64-immortalwrt-25.12
+name: build_x64_25.12-K612
 
 on:
   workflow_dispatch:
@@ -65,6 +65,7 @@ jobs:
           python3 -m unittest discover -s tests
           bash -n shell/archive-router-apks.sh
           bash -n shell/check-release-inputs.sh
+          bash tests/proxy-apks.sh
           for f in files/etc/init.d/router-check files/etc/uci-defaults/*.sh files/usr/bin/router-*.sh tools/*.sh; do sh -n "$f"; done
 
       - name: Set executable permissions
@@ -260,6 +261,7 @@ jobs:
       - name: Generate Firmware SHA-256
         run: |
           image=immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
+          bash shell/verified-proxy-apks.sh verify bin/targets/x86/64/*.manifest
           cp "bin/targets/x86/64/$image" .
           python3 tools/check_image.py "$image" --root-mib "${profile##*,}" --efi-mib "$efi_mib" --require-guard \
             --partition-report "$RUNNER_TEMP/partitions.md"
@@ -292,7 +294,7 @@ jobs:
           CURRENT_DATE=$(TZ='Asia/Shanghai' date "+%a, %b %-e, %Y %H:%M:%S JST")
           echo "RELEASE_TAG=$RELEASE_TAG" >> $GITHUB_OUTPUT
           : > release.txt
-          echo -e "### ImmortalWrt 25.12 x86-64\n" >> release.txt
+          echo -e "### ImmortalWrt 25.12.2 x86-64 · Linux 6.12\n" >> release.txt
           echo "| Meta | Detail |" >> release.txt
           echo "| --- | --- |" >> release.txt
           echo "| Build commit | $GITHUB_SHA |" >> release.txt
@@ -308,6 +310,7 @@ jobs:
           echo -e "| FI | EFI |" >> release.txt
           echo "| luci-ccc [${LUCI_CCC_SHA:0:7}](https://github.com/CODING-GHOST/luci-ccc/tree/$LUCI_CCC_SHA) · $LUCI_CCC_SOURCE | $(paste -sd ' ' "$RUNNER_TEMP/luci-ccc.list") |" >> release.txt
           echo "| EFI / ROOTFS | ${efi_mib} MiB / ${profile##*,} MiB |" >> release.txt
+          echo "| Proxy APKs | $(grep -E '^luci-app-(homeproxy|passwall2?) - ' bin/targets/x86/64/*.manifest | paste -sd ',' -) |" >> release.txt
           echo -e "| Size | "$FILE_SIZE_MB" MB |" >> release.txt
           echo '| LAN IP | `10.10.10.10/24` |' >> release.txt
           echo '| SSH | Dropbear · `22222/tcp` · public key only (add a key in LuCI) |' >> release.txt
@@ -342,128 +345,11 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  build_installer_iso:
-    permissions:
-      contents: read
-    runs-on: ubuntu-22.04
+  release:
     needs: build
-
-    steps:
-      - name: Checkout the installer
-        uses: actions/checkout@v6
-        with:
-          repository: wukongdaily/img-installer
-          ref: 361ea6138094a2417e62edd01f73fa1160e93e01
-          path: Tmp/img-installer
-          persist-credentials: false
-
-      - name: Download the firmware artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: firmware-img
-          path: Tmp/firmware
-
-      - name: Build the x86-64 installer ISO
-        shell: bash
-        working-directory: Tmp/img-installer
-        run: |
-          image=immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
-          (cd ../firmware && sha256sum --strict --check "$image.sha256")
-          test -s supportFiles/custom/ddd
-          chmod +x supportFiles/custom/build.sh
-          bash autobuild/autobuild.sh "../firmware/$image"
-
-          cd output
-          iso=custom-installer-x86_64.iso
-          test -s "$iso"
-          test "$(dd if="$iso" bs=1 skip=32769 count=5 status=none)" = CD001
-          sha256sum "$iso" > "$iso.sha256"
-
-      - name: 保存 ISO 和校验文件
-        uses: actions/upload-artifact@v6
-        with:
-          name: installer-iso
-          compression-level: 0
-          overwrite: true
-          if-no-files-found: error
-          path: |
-            Tmp/img-installer/output/custom-installer-x86_64.iso
-            Tmp/img-installer/output/custom-installer-x86_64.iso.sha256
-
-  publish:
-    needs: [build, build_installer_iso]
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: 下载固件
-        uses: actions/download-artifact@v7
-        with:
-          name: firmware-img
-          path: dist
-
-      - name: 下载 ISO
-        uses: actions/download-artifact@v7
-        with:
-          name: installer-iso
-          path: dist
-
-      - name: 下载发布说明
-        uses: actions/download-artifact@v7
-        with:
-          name: release-notes
-          path: notes
-
-      - name: 验证固件和 ISO 校验文件
-        run: |
-          (cd dist && sha256sum --strict --check immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256 custom-installer-x86_64.iso.sha256)
-
-      - name: 将全部四个附件上传至同一草稿
-        id: draft
-        uses: softprops/action-gh-release@v3
-        with:
-          draft: true
-          overwrite_files: true
-          fail_on_unmatched_files: true
-          target_commitish: ${{ github.sha }}
-          tag_name: ${{ needs.build.outputs.release_tag }}
-          body_path: notes/release.txt
-          files: |
-            dist/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz
-            dist/immortalwrt-x86-64-generic-ext4-combined-efi.img.gz.sha256
-            dist/custom-installer-x86_64.iso
-            dist/custom-installer-x86_64.iso.sha256
-
-      - name: 核对草稿附件并确定发布类型
-        id: source
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ steps.draft.outputs.id }}
-          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
-        run: |
-          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
-          gh api "$endpoint" | python3 tools/verify_release.py
-          bash shell/check-release-inputs.sh
-
-      - name: 发布正式版或预发布版
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ steps.draft.outputs.id }}
-          CURRENT: ${{ steps.source.outputs.current }}
-        run: |
-          endpoint="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
-          case "$CURRENT" in
-            true)
-              gh api --method PATCH "$endpoint" -F draft=false -F prerelease=false -f make_latest=true --jq .html_url
-              ;;
-            false)
-              {
-                echo "> **预发布版** 此固件基于 \`$GITHUB_SHA\` 构建，未标记为 Latest。"
-                echo
-                cat notes/release.txt
-              } > prerelease.md
-              gh api --method PATCH "$endpoint" -F draft=false -F prerelease=true -f make_latest=false \
-                -F body=@prerelease.md --jq .html_url
-              ;;
-            *) echo "::error::未能确定发布类型，保留草稿"; exit 1 ;;
-          esac
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-x86-64.yml
+    with:
+      kernel: K612
+      release_tag: ${{ needs.build.outputs.release_tag }}

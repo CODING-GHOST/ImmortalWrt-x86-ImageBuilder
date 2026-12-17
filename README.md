@@ -1,8 +1,15 @@
 # OpenWrt (ImmortalWrt) ImageBuilder
 
-## Linux 6.18 测试固件
+## x86-64 固件和安装 ISO
 
-在 [6.18 构建工作流](.github/workflows/build-x86-64-6.18.yml) 中手动选择 **Run workflow**，默认 EFI 32 MiB、根分区 2048 MiB，可选 Docker。完成后从该次运行的 **Artifacts** 下载 x86-64 EXT4 EFI 镜像、SHA-256、软件包清单和分区报告。构件保留 14 天，不发布 Release 或 ISO。
+| Actions 工作流 | 软件源和内核 | 发布方式 |
+| --- | --- | --- |
+| [build_x64_25.12-K612](.github/workflows/build-x86-64-25.12.yml) | 25.12.2 · Linux 6.12 | 默认正式版（Latest） |
+| [build_x64_25.12-K618](.github/workflows/build-x86-64-6.18.yml) | SNAPSHOT · Linux 6.18 | 独立 Release，保留 6.12 的 Latest 标记 |
+
+在 Actions 中选择 **Run workflow**。默认 EFI 32 MiB、根分区 2048 MiB，可选 Docker。两个工作流都将 EXT4 EFI 固件、安装 ISO 和各自的 SHA-256 文件发布到 [Releases](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/releases)。安装 ISO 会覆盖目标磁盘。6.18 的 Actions 构件另含软件包清单和分区报告，保留 14 天。
+
+## Linux 6.18 测试固件
 
 工作流使用同一份 ImmortalWrt SNAPSHOT 校验清单下载 SDK 和 ImageBuilder。快照切换到其他内核系列、文件校验不符或成品内核 ABI 与快照不一致时，构建会停止。若上游正在滚动更新，可稍后重试。
 
@@ -21,7 +28,7 @@
 
 基于 GitHub Actions 与 `immortalwrt/imagebuilder` 容器自动化构建 ImmortalWrt 25.12（`x86-64`、`ext4`、EFI）固件镜像的工作流仓库，支持自定义 EFI 和根分区大小、可选 Docker 及按需启用第三方 APK 独立模块。
 
-[![GitHub](https://img.shields.io/github/license/wukongdaily/AutoBuildImmortalWrt.svg?label=LICENSE&logo=github&logoColor=%20)](https://github.com/wukongdaily/AutoBuildImmortalWrt/blob/master/LICENSE) [![build-x86-64-immortalwrt-25.12](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/workflows/build-x86-64-25.12.yml/badge.svg?branch=main)](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/workflows/build-x86-64-25.12.yml)
+[![GitHub](https://img.shields.io/github/license/wukongdaily/AutoBuildImmortalWrt.svg?label=LICENSE&logo=github&logoColor=%20)](https://github.com/wukongdaily/AutoBuildImmortalWrt/blob/master/LICENSE) [![build_x64_25.12-K612](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/workflows/build-x86-64-25.12.yml/badge.svg?branch=main)](https://github.com/CODING-GHOST/ImmortalWrt-x86-ImageBuilder/actions/workflows/build-x86-64-25.12.yml)
 
 ---
 
@@ -92,7 +99,7 @@
 
 工作流支持以下两种触发方式：
 
-- **手动触发（`workflow_dispatch`）**：在仓库 **Actions -> build-x86-64-immortalwrt-25.12 -> Run workflow** 中配置参数后启动。
+- **手动触发（`workflow_dispatch`）**：在仓库 **Actions -> build_x64_25.12-K612 -> Run workflow** 中配置参数后启动。
 
 | 参数名 | 默认值 | 说明 |
 | --- | --- | --- |
