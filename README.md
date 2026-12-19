@@ -21,6 +21,8 @@
 
 [6.12 差异](shell/router-x86-25.12.2.packages)包括 legacy iptables、旧 framebuffer 模块和 Python 3.13 拆分包。[6.18 差异](shell/router-x86-6.18.packages)使用 nft 后端。两条工作流按目标软件源解析依赖，发布前检查必选项。可从 Actions 下载 K612-manifest 和 K618 固件包中的 manifest 对照实际安装版本。
 
+两个镜像均内置 `zsh` 和 [root 提示符配置](files/root/.zshrc)。SSH 登录后输入 `zsh` 即可使用，默认登录 shell 为 BusyBox ash。升级时选择保留配置，会备份自定义的 `/root/.zshrc`。
+
 ## 25.12.2 正式版
 
 > **旧机升级**　请先阅读 [24.10.5 迁移与救援](Doc/upgrade.md)。有 NAS 数据分区时不要用 ISO 覆盖系统盘。
