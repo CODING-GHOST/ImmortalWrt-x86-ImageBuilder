@@ -10,7 +10,7 @@ if [[ ${CCC_EXT4_EFI_ONLY:-} == 1 ]]; then
 fi
 # GNU make discovers this entry point on each recursive call in this directory.
 # Never replace an existing GNUmakefile or preload files into unrelated submakes.
-if [[ -n ${HOMEPROXY_CHECKED:-} || -n ${PASSWALL2_CHECKED:-} ]]; then
+if [[ -n ${HOMEPROXY_CHECKED:-} || -n ${PASSWALL2_CHECKED:-} || -n ${WATCHDOG_CHECKED:-} ]]; then
     entry="$(cd "$(dirname "$0")" && pwd)/imagebuilder.mk"
     [[ -f Makefile && -f "$entry" && ! -e GNUmakefile ]] || {
         echo 'Expected ImageBuilder Makefile and an unused GNUmakefile path' >&2

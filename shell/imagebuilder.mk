@@ -17,4 +17,7 @@ endif
 ifneq ($(HOMEPROXY_CHECKED),)
 include $(TOPDIR)/shell/homeproxy.mk
 endif
+ifneq ($(WATCHDOG_CHECKED),)
+include $(TOPDIR)/shell/watchdog.mk
+endif
 endif

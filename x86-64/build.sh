@@ -235,6 +235,11 @@ if [[ "$IS_2410" -eq 0 && " $PACKAGES " == *" luci-app-homeproxy "* ]]; then
     trap 'rm -f "$hp_tmp/checked"; rmdir "$hp_tmp"' EXIT
     export HOMEPROXY_CHECKED="$hp_tmp/checked"
 fi
+# 在 APK 安装后修复看门狗的 fw4 封禁逻辑。
+if [[ "$IS_2410" -eq 0 && " $PACKAGES " == *" watchdog "* ]]; then
+    export WATCHDOG_CHECKED="$PWD/tmp/watchdog-checked"
+    mkdir -p "$PWD/tmp" && rm -f "$WATCHDOG_CHECKED" || exit 1
+fi
 if ! bash shell/make-image.sh CONFIG_TARGET_KERNEL_PARTSIZE="$EFI_MIB" PROFILE="generic" PACKAGES="$PACKAGES" FILES="$PWD/files" ROOTFS_PARTSIZE="$PROFILE" DISABLED_SERVICES="$disabled_services"; then
     gha_error "x86-64/build.sh" "ImageBuilder 构建镜像失败" "make image 返回非零状态，请查看上方软件包依赖、软件源连通性或磁盘空间日志"
     echo "$(date '+%Y-%m-%d %H:%M:%S') - Error: Build failed!"
@@ -247,6 +252,10 @@ if [[ -n "${PASSWALL2_CHECKED:-}" && ! -f "$PASSWALL2_CHECKED" ]]; then
 fi
 if [[ -n "${hp_tmp:-}" && ! -f "$hp_tmp/checked" ]]; then
     echo 'HomeProxy 构建检查未执行，请核对 ImageBuilder 的 prepare_rootfs 目标' >&2
+    exit 1
+fi
+if [[ -n "${WATCHDOG_CHECKED:-}" && ! -f "$WATCHDOG_CHECKED" ]]; then
+    echo '看门狗构建补丁未执行，请核对 ImageBuilder 的 prepare_rootfs 目标' >&2
     exit 1
 fi
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Build completed successfully."

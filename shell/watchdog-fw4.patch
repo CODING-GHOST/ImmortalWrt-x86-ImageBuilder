@@ -1,0 +1,62 @@
+--- a/usr/share/watchdog/watchdog
++++ b/usr/share/watchdog/watchdog
+@@ -47,7 +47,7 @@
+ 	(echo "$login_control" | grep -q "web_login_failed") && web_login_failed="true"
+ 	(echo "$login_control" | grep -q "ssh_login_failed") && ssh_login_failed="true"
+ 
+-	(opkg list-installed | grep -w -q "^firewall4") && nftables_version="true"
++	[ "$(detect_firewall_type)" = "nft" ] && nftables_version="true"
+     ip_blacklist_path="$api_dir/ip_blacklist"
+ 
+ 	ipv4_urllist=$(cat /usr/share/$APP/api/ipv4.list) 2>/dev/null
+@@ -329,13 +329,15 @@
+ 		nat_table_cmd="family inet6"
+ 	fi
+ 
+-	[ -n "$nftables_version" ] && {
+-		! nft list set inet fw4 ${ipset_name} >/dev/null 2>&1 && nft add set inet fw4 ${ipset_name} { type ${1}_addr\; flags timeout\; timeout ${login_ip_black_timeout}s\; }
+-		! nft list ruleset | grep "$ip_version saddr @${ipset_name} counter .* comment \"\!watchdog Drop rule\"" >/dev/null 2>&1 && nft insert rule inet fw4 input $ip_version saddr @${ipset_name} counter drop comment \"\!watchdog Drop rule\" >/dev/null 2>&1
+-	} || {
++	if [ -n "$nftables_version" ]; then
++		nft list set inet fw4 "$ipset_name" >/dev/null 2>&1 ||
++			nft add set inet fw4 "$ipset_name" { type ${1}_addr\; flags timeout\; timeout ${login_ip_black_timeout}s\; } || return 1
++		nft list chain inet fw4 input 2>/dev/null | grep -E "$ip_version saddr @$ipset_name counter .* drop comment \"!watchdog Drop rule\"" >/dev/null ||
++			nft insert rule inet fw4 input "$ip_version" saddr "@$ipset_name" counter drop comment \"\!watchdog Drop rule\" >/dev/null 2>&1
++	else
+ 		ipset list $ipset_name >/dev/null 2>&1 || ipset create ${ipset_name} hash:ip timeout ${login_ip_black_timeout} ${nat_table_cmd} >/dev/null 2>&1
+ 		${ip_version}tables -C INPUT -m set --match-set ${ipset_name} src -j DROP >/dev/null 2>&1 || ${ip_version}tables -I INPUT -m set --match-set ${ipset_name} src -j DROP >/dev/null 2>&1
+-	}
++	fi
+ }
+ 
+ # 添加黑名单
+@@ -349,12 +351,24 @@
+ 	[ -z "$ipset_name" ] && sed -i "/^$login_ip /d" "$ip_blacklist_path" && log "[WARN] $(translate "Failed to add to blacklist, invalid IP format: %s (removed from list)" "$login_ip")" && return 1
+ 
+ 	! cat "$ip_blacklist_path" | grep -q -w -i $login_ip && echo "$login_ip timeout $login_ip_black_timeout" >>"$ip_blacklist_path"
+-	[ -n "$nftables_version" ] && {
+-		nft list set inet fw4 ${ipset_name} | grep -qw "${login_ip}" && return 1 # IP 已存在
+-		nft add element inet fw4 $ipset_name { $login_ip expires ${login_ip_black_timeout}s } >/dev/null 2>&1
+-	} || {
++	if [ -n "$nftables_version" ]; then
++		local family=ipv4
++		[ "$ipset_name" = "watchdog_blacklistv6" ] && family=ipv6
++		[ "$login_web_black" = "1" ] || return 1
++
++		# 防火墙重载可能清除集合或规则，写入封禁前重新检查。
++		if ! init_ip_black "$family" >/dev/null 2>&1; then
++			log "[ERROR] nftables 封禁规则初始化失败，无法封禁 $login_ip"
++			return 1
++		fi
++		nft list set inet fw4 "$ipset_name" | grep -Fqw "$login_ip" && return 1 # IP 已存在
++		if ! nft add element inet fw4 "$ipset_name" { "$login_ip" expires "${login_ip_black_timeout}s" } >/dev/null 2>&1; then
++			log "[ERROR] nftables 无法写入封禁 IP $login_ip"
++			return 1
++		fi
++	else
+ 		ipset -exist add $ipset_name $login_ip timeout ${login_ip_black_timeout} >/dev/null 2>&1
+-	}
++	fi
+ }
+ 
+ # 移出黑名单
