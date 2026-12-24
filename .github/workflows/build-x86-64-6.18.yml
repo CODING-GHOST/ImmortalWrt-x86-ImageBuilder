@@ -41,6 +41,7 @@ jobs:
           bash tests/snapshot-apks.sh
           bash tests/image-formats.sh
           bash tests/router-packages.sh
+          bash tests/bandix-hotplug.sh
           python3 -m unittest discover -s tests
           node tests/partition-dialog.cjs
           sudo apt-get update

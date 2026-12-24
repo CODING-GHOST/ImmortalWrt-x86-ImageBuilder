@@ -63,6 +63,7 @@ jobs:
       - name: 检查迁移工具与首次启动脚本
         run: |
           bash tests/router-packages.sh
+          bash tests/bandix-hotplug.sh
           python3 -m unittest discover -s tests
           bash -n shell/archive-router-apks.sh
           bash -n shell/check-release-inputs.sh

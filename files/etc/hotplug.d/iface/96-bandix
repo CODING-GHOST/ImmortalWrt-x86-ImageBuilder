@@ -1,0 +1,23 @@
+#!/bin/sh
+# 网桥重建后，Bandix 进程可能仍在运行，但原来的 TCX 挂载已失效。
+[ "$ACTION" = ifup ] || exit 0
+[ -s /var/run/bandix.pid ] || exit 0
+iface=$(uci -q get bandix.general.iface) || exit 0
+[ -n "$iface" ] && [ "$DEVICE" = "$iface" ] || exit 0
+read -r index < "/sys/class/net/$iface/ifindex" || exit 0
+read -r pid < /var/run/bandix.pid || exit 0
+case "$pid" in ''|*[!0-9]*) exit 0 ;; esac
+[ "$(cat "/proc/$pid/comm" 2>/dev/null)" = bandix ] || exit 0
+
+# 只在已存在的 TCX 链接明确指向旧接口或 0 时重启，兼容非 TCX 后端。
+awk -v expected="$index" '
+    FNR == 1 { tcx = 0 }
+    $1 == "link_type:" { tcx = ($2 == "tcx") }
+    tcx && $1 == "ifindex:" && $2 ~ /^[0-9]+$/ && $2 != expected { stale = 1 }
+    END { exit !stale }
+' /proc/"$pid"/fdinfo/* 2>/dev/null || exit 0
+
+# 检查期间服务可能已被其他操作重启。
+[ "$(cat /var/run/bandix.pid 2>/dev/null)" = "$pid" ] || exit 0
+logger -t bandix "接口 $iface 重新上线，TCX 绑定失效，重启采集服务（当前接口编号 $index）"
+/etc/init.d/bandix restart
