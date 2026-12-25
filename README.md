@@ -151,8 +151,6 @@
 
 所有独立模块均通过 [shell/apk-custom-packages.sh](shell/apk-custom-packages.sh) 中的 `CUSTOM_PACKAGES` 控制启用（取消注释）与禁用（加 `#` 注释），并通过 [shell/module-common.sh](shell/module-common.sh) 实现 GitHub API 限流检测回退、HTTP 诊断与包名规范化。**未启用时不会向固件注入任何对应文件或配置。**
 
-> 例外：Tailscale 是官方源已收录但版本滞后的组件，直接在 [x86-64/build.sh](x86-64/build.sh) 的 `PACKAGES` 中默认启用，由 [shell/tailscale.sh](shell/tailscale.sh) 在构建期自动重打包上游最新版，不需要在 `shell/apk-custom-packages.sh` 中重复添加。
-
 ### 模块总览
 
 | 模块 | 脚本路径 | 来源类型 | 触发关键字 | 当前默认 |
@@ -162,7 +160,7 @@
 | Netify Agent v5 | [shell/netify.sh](shell/netify.sh) | 官方源仅含旧版 4.x | `netify` | 启用 |
 | Cloudflared | [shell/cloudflared.sh](shell/cloudflared.sh) | 官方骨架 + 上游最新二进制重打包 | `cloudflared` | 注释 |
 | DDNS-GO | [shell/ddns-go.sh](shell/ddns-go.sh) | 官方骨架 + 上游最新二进制重打包 | `ddns-go` | 注释 |
-| Tailscale | [shell/tailscale.sh](shell/tailscale.sh) | 官方骨架 + 上游最新静态二进制重打包 | `tailscale` | 启用（内置） |
+| Tailscale | [shell/tailscale.sh](shell/tailscale.sh) | 官方骨架 + 上游最新静态二进制重打包 | `tailscale` | 默认禁用 |
 
 ---
 
@@ -368,9 +366,9 @@
 #### 6. Tailscale（`shell/tailscale.sh`）
 
 - **上游来源**：https://pkgs.tailscale.com/stable/ （纯静态 `tailscale_<ver>_amd64.tgz`，配合 ImmortalWrt 25.12 官方 `tailscale` APK 骨架与 `luci-app-tailscale-community`）
-- **构建配置**（`x86-64/build.sh`，默认启用，不需要在 `shell/apk-custom-packages.sh` 中重复添加）：
+- **构建配置**（默认禁用，如需启用，在 `shell/apk-custom-packages.sh` 中取消以下行的注释）：
   ```bash
-  PACKAGES="$PACKAGES luci-app-tailscale-community luci-i18n-tailscale-community-zh-cn tailscale"
+  CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-app-tailscale-community luci-i18n-tailscale-community-zh-cn"
   ```
 - **模块机制**：从当前 ImmortalWrt 25.12 源提取官方 `tailscale` APK 骨架（保留 `init.d` 服务、`/etc/config/tailscale`、`/etc/tailscale/` conffiles、官方自带的 `/lib/upgrade/keep.d/tailscale` 与安装脚本），用 `pkgs.tailscale.com/stable` 最新静态包替换 `/usr/sbin/tailscaled` 与 `/usr/sbin/tailscale`；上游静态包的 `tailscaled` 不带 CLI，因此两个二进制都要安装。构建期 `strip` 后使用 `apk mkpkg` 重打包为 `tailscale-<upstream_ver>-r99.apk`。
 - **为什么不用 feed 自带版本**：ImmortalWrt 25.12.2 的 `tailscale` 为 `1.104.1-r1`，OpenWrt 25.12.2 为 `1.104.6-r1`，而该模块始终跟随上游 stable（如 `1.106.4`）。

@@ -80,7 +80,6 @@ if [[ "$IS_2410" -eq 1 ]]; then
     PACKAGES="$PACKAGES luci-app-homeproxy luci-i18n-homeproxy-zh-cn"
     PACKAGES="$PACKAGES luci-app-netdata luci-i18n-netdata-zh-cn"
     PACKAGES="$PACKAGES luci-app-nlbwmon luci-i18n-nlbwmon-zh-cn"
-    PACKAGES="$PACKAGES luci-app-tailscale-community luci-i18n-tailscale-community-zh-cn tailscale"
     PACKAGES="$PACKAGES luci-app-uhttpd luci-i18n-uhttpd-zh-cn"
     PACKAGES="$PACKAGES luci-app-vlmcsd luci-i18n-vlmcsd-zh-cn"
     PACKAGES="$PACKAGES luci-app-wol luci-i18n-wol-zh-cn"

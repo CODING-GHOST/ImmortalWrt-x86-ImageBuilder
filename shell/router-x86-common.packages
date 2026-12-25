@@ -330,7 +330,6 @@ strongswan-mod-updown
 strongswan-mod-x509
 strongswan-mod-xauth-generic
 strongswan-mod-xcbc
-tailscale
 tar
 taskd
 tcping
@@ -374,7 +373,6 @@ luci-app-firewall
 luci-app-package-manager
 luci-app-quickstart
 luci-app-store
-luci-app-tailscale-community
 luci-app-unishare
 luci-i18n-base-zh-cn
 luci-i18n-diskman-zh-cn

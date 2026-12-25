@@ -78,7 +78,7 @@ GitHub Actions 的 `build-x86-64-immortalwrt-25.12` 工作流使用 `immortalwrt
 | 来源 | 在本镜像中的用途 |
 | --- | --- |
 | [eallion/openwrt ImageBuilder](https://github.com/eallion/openwrt/tree/ImageBuilder) | 本仓库的原始构建工作流和可选模块。 |
-| [ImmortalWrt 25.12.2 官方 x86_64 源](https://downloads.immortalwrt.org/releases/25.12.2/packages/x86_64/) | 系统包、LuCI、Tailscale 命令行、Samba、OpenClash LuCI APK 等。 |
+| [ImmortalWrt 25.12.2 官方 x86_64 源](https://downloads.immortalwrt.org/releases/25.12.2/packages/x86_64/) | 系统包、LuCI、Samba、OpenClash LuCI APK 等。 |
 | [wukongdaily 第三方商店说明](https://github.com/wukongdaily/store/blob/master/README.md) · [25.12 APK 固定提交](https://github.com/wukongdaily/apk/tree/e287f885d30c76dac82d18ef7565147e6140a541/run/x86) | 构建时解包仓库的 x86 APK，提供 iStore、QuickStart 和 Bandix 中文等。 |
 | [iStoreOS APK 源](https://repo.istoreos.com/repo-apk/) | 共 9 个 APK。3 个同版本可能重新打包的 [商店元数据包](../shell/apk/x86_64/25.12.2/istore-meta/) 随仓库保存，其余 6 个在线下载。全部通过 [SHA-256 清单](../shell/router-x86-25.12.2-istore.sha256) 校验后才导入。 |
 | [sirpdboy 高级设置 v1.8.7](https://github.com/sirpdboy/luci-app-advancedplus/releases/tag/v1.8.7) · [网络设置向导 v2.1.5](https://github.com/sirpdboy/luci-app-netwizard/releases/tag/v2.1.5) · [Watchdog v1.0.8](https://github.com/sirpdboy/luci-app-watchdog/releases/tag/v1.0.8) · [酷猫主题 v3.3.2](https://github.com/sirpdboy/luci-theme-kucat/releases/tag/v3.3.2) | 已保存在本仓库的 [8 个 APK](../shell/apk/x86_64/25.12.2/sirpdboy/)。 |

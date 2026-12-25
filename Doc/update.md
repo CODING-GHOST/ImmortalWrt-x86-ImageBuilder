@@ -59,7 +59,7 @@ git fetch --no-tags https://github.com/eallion/openwrt.git refs/heads/ImageBuild
 
 ### 按条件启用的模块
 
-25.12 分支只用 CUSTOM_PACKAGES 触发以下独立模块。默认清单中的 tailscale、ddns-go 及其已选前端按官方源检查。若显式启用重打包，再查 [Tailscale stable](https://pkgs.tailscale.com/stable/) 和 [DDNS-Go](https://github.com/jeessy2/ddns-go/releases/latest)，核对 amd64 二进制、官方 APK 配套文件和重打包版本。
+25.12 分支只用 CUSTOM_PACKAGES 触发以下独立模块。默认清单中的 ddns-go 及其已选前端按官方源检查。若显式启用重打包，再查 [Tailscale stable](https://pkgs.tailscale.com/stable/) 和 [DDNS-Go](https://github.com/jeessy2/ddns-go/releases/latest)，核对 amd64 二进制、官方 APK 配套文件和重打包版本。
 
 同样按开关核对 [EasyTier](../shell/easytier.sh)、[Carbon](../shell/carbon.sh)、[Netify](../shell/netify.sh)、[Cloudflared](../shell/cloudflared.sh) 各脚本中的下载源及签名。Docker 管理按 include_docker 判断，SSR Plus 对应的 mihomo 按最终选包判断。停用项记为未启用。
 
